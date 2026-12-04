@@ -43,6 +43,17 @@ input:not([type=file]):not([type=checkbox]),select{font:16px var(--body);width:1
 #video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #guide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:min(78%,110vw);max-width:84%;aspect-ratio:63/88;border:2px dashed var(--foil);border-radius:12px;pointer-events:none}
 #livemsg{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:12px;text-align:center;background:var(--mat);max-width:420px;margin:0 auto}
+.idbox{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.idbox p{font-size:14px}.idbox .mute{font-size:13px}
+.cand{display:flex;gap:10px;align-items:center;text-align:left;width:100%;min-height:68px;padding:6px 8px}
+.cand img{width:44px;height:62px;object-fit:contain;flex:none}
+.cand span{display:flex;flex-direction:column;min-width:0}
+.cand small{color:var(--mute);font-weight:400;font-size:13px}
+.chosen{display:flex;gap:10px;align-items:center}
+.chosen>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.chosen img{width:60px;height:84px;object-fit:contain;flex:none}
+.num{font-variant-numeric:tabular-nums}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 #sview{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 #simg{width:100%;height:100%;object-fit:contain}
 #series>p{text-align:center}
@@ -69,6 +80,10 @@ input:not([type=file]):not([type=checkbox]),select{font:16px var(--body);width:1
       </select>
     </label>
     <p class="mute">Lägg kortet på ett enfärgat underlag med tydlig kontrast, till exempel svart tyg. Använd jämnt ljus utan blixt.</p>
+    <label style="flex-direction:row;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="auto"> Känn igen korten och hämta pris automatiskt</label>
+    <label>Språk på korten
+      <select id="lang"><option value="en">Engelska</option><option value="de">Tyska</option><option value="fr">Franska</option><option value="es">Spanska</option><option value="it">Italienska</option><option value="pt">Portugisiska</option></select>
+    </label>
     <p id="status" role="status"></p>
     <input type="file" id="cam" accept="image/*" capture="environment" hidden>
     <input type="file" id="files" accept="image/*" multiple hidden>
@@ -144,6 +159,7 @@ async function openDb() {
     r.onupgradeneeded = () => r.result.createObjectStore("cards", {keyPath: "id"});
     db = await req(r);
     cards = (await req(store("readonly").getAll())).sort((a, b) => a.id - b.id);
+    cards.forEach(c => { if (c.idState === "working") { c.idState = ""; c.idMsg = ""; } });
   } catch (e) { db = null; memoryWarning(); }
 }
 function memoryWarning() {
@@ -308,7 +324,7 @@ $("cancel").onclick = () => { closeEditor(); target = null; };
 $("retake").onclick = () => { closeEditor(); openCamera(); };
 $("ok").onclick = async () => {
   if (busy) return; busy = true;
-  const {photo, quad} = edit, {card, side} = target;
+  const {photo, quad} = edit, {card, side} = target, retake = !!target.retake, hadFront = !!card.front;
   const next = side === "front" && !card.back;
   // Kameran måste öppnas direkt i klicket, innan bildbehandlingen startar
   closeEditor();
@@ -317,6 +333,7 @@ $("ok").onclick = async () => {
     say("Beskär bilden …");
     await new Promise(r => setTimeout(r, 30));
     card[side] = await makeSide(photo, quad);
+    if (side === "front" && (retake || !hadFront)) afterFront(card);
     if (!cards.includes(card)) cards.push(card);
     await save(card); render();
     say(`${SIDE[side]} sparad för kort ${number(card)}.`);
@@ -395,14 +412,15 @@ function showSeries() {
   $("sdone").hidden = !front && !card;
   for (const b of $("series").querySelectorAll("button")) b.disabled = busy;
 }
-function seriesShot(card, side) { if (busy) return; target = {card, side, series: true}; openCamera(); }
+function seriesShot(card, side) { if (busy) return; target = {card, side, series: true, retake: !!card[side]}; openCamera(); }
 async function seriesPhoto(photo) {
-  const {card, side} = target; target = null; busy = true;
+  const {card, side, retake} = target; target = null; busy = true; const hadFront = !!card.front;
   series.note = "Beskär bilden …"; showSeries();
   try {
     await new Promise(r => setTimeout(r, 30));
     const r = detect(photo);
     card[side] = await makeSide(photo, r.quad);
+    if (side === "front" && (retake || !hadFront)) afterFront(card);
     if (!cards.includes(card)) { cards.push(card); series.made.push(card); }
     series.queue = series.queue.filter(c => c !== card);
     series.last = card; await save(card); render();
@@ -426,7 +444,7 @@ $("sdone").onclick = endSeries;
 /* ---------- fotografering och import ---------- */
 const newCard = () => ({id: Math.max(Date.now(), ...cards.map(c => c.id + 1)), name: "", cond: "", price: "", front: null, back: null});
 const number = card => { const i = cards.indexOf(card); return i < 0 ? cards.length + 1 : i + 1; };
-function shoot(card, side) { if (busy) return; target = {card, side}; openCamera(); }
+function shoot(card, side) { if (busy) return; target = {card, side, retake: !!card[side]}; openCamera(); }
 $("shoot").onclick = () => shoot(newCard(), "front");
 $("cam").onchange = async ev => {
   const file = ev.target.files[0]; ev.target.value = "";
@@ -461,6 +479,7 @@ $("files").onchange = async ev => {
       const photo = await readPhoto(files[i]), r = detect(photo);
       if (!r.found) missed++;
       card[side] = await makeSide(photo, r.quad);
+      if (side === "front") afterFront(card);
       if (!cards.includes(card)) { cards.push(card); cards.sort((a, b) => a.id - b.id); }
       await save(card); render();
     } catch (e) { failed++; }
@@ -468,6 +487,185 @@ $("files").onchange = async ev => {
   busy = false; $("shoot").disabled = $("import").disabled = $("start").disabled = false;
   say(`${files.length - failed} bilder importerade.` + (missed ? ` I ${missed} av dem hittades inte hörnen, tryck på bilden för att justera.` : " Tryck på en bild om beskärningen behöver justeras.") + (failed ? ` ${failed} gick inte att öppna.` : ""), failed > 0);
 };
+
+/* ---------- igenkänning och pris ---------- */
+const API = "https://api.tcgdex.net/v2/";
+const settings = (() => { try { return JSON.parse(localStorage.getItem("kortfoto-inst") || "{}"); } catch (e) { return {}; } })();
+const setting = (k, d) => settings[k] ?? d;
+const keepSettings = () => { try { localStorage.setItem("kortfoto-inst", JSON.stringify(settings)); } catch (e) {} };
+$("auto").checked = setting("auto", true); $("lang").value = setting("lang", "en");
+$("auto").onchange = () => { settings.auto = $("auto").checked; keepSettings(); };
+$("lang").onchange = () => { settings.lang = $("lang").value; keepSettings(); };
+
+async function getJson(url, ms = 12000) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  try {
+    const r = await fetch(url, {signal: ac.signal});
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error("http " + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+let rate = null;   // kronor per euro, 0 = okänt
+async function sek() {
+  if (rate !== null) return rate;
+  try { rate = (await getJson("https://api.frankfurter.dev/v1/latest?base=EUR&symbols=SEK", 8000))?.rates?.SEK || 0; } catch (e) { rate = 0; }
+  return rate;
+}
+const eur = n => n.toLocaleString("sv-SE", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " €";
+const kr = n => rate ? ` (ca ${Math.round(n * rate).toLocaleString("sv-SE")} kr)` : "";
+
+let tess = null, tessLang = "";
+const OCR_LANG = {en: "eng", fr: "fra", de: "deu", es: "spa", it: "ita", pt: "por"};
+const loadScript = src => new Promise((ok, no) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = () => no(new Error("script")); document.head.append(e); });
+async function ocr() {
+  try {
+    const lang = OCR_LANG[setting("lang", "en")] || "eng";
+    if (tess && tessLang === lang) return tess;
+    if (tess) { try { await tess.terminate(); } catch (e) {} tess = null; }
+    if (!window.Tesseract) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js");
+    tess = await Tesseract.createWorker(lang); tessLang = lang; return tess;
+  } catch (e) { throw Object.assign(new Error("ocr"), {code: "ocr"}); }
+}
+async function readText(w, c, psm, whitelist) {
+  await w.setParameters({tessedit_pageseg_mode: String(psm), tessedit_char_whitelist: whitelist || ""});
+  return (await w.recognize(c)).data.text || "";
+}
+/* Klipper ut en del av det beskurna kortet (andelar av kortets yta), gör det grått och kontrastrikt. */
+async function cropOf(blob, x0, y0, x1, y1, scale, invert) {
+  const img = await load(blob), W = OUT_W - 2 * MARGIN, H = OUT_H - 2 * MARGIN;
+  const c = canvas(Math.round((x1 - x0) * W * scale), Math.round((y1 - y0) * H * scale)), g = c.getContext("2d");
+  g.drawImage(img, MARGIN + x0 * W, MARGIN + y0 * H, (x1 - x0) * W, (y1 - y0) * H, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data, gray = new Uint8Array(c.width * c.height), hist = new Array(256).fill(0);
+  for (let i = 0; i < gray.length; i++) { gray[i] = .299 * p[i*4] + .587 * p[i*4+1] + .114 * p[i*4+2]; hist[gray[i]]++; }
+  const cut = gray.length * .02; let lo = 0, hi = 255, a = 0;
+  for (; lo < 255 && (a += hist[lo]) < cut; lo++);
+  for (a = 0; hi > 0 && (a += hist[hi]) < cut; hi--);
+  const span = Math.max(40, hi - lo);
+  for (let i = 0; i < gray.length; i++) {
+    let v = Math.max(0, Math.min(255, (gray[i] - lo) * 255 / span)); if (invert) v = 255 - v;
+    p[i*4] = p[i*4+1] = p[i*4+2] = v; p[i*4+3] = 255;
+  }
+  g.putImageData(d, 0, 0); return c;
+}
+const STOP = new Set(["basic", "stage", "stage1", "stage2", "trainer", "item", "energy", "supporter", "pokemon", "pokémon", "evolves", "from", "put", "vmax", "vstar", "tera", "mega", "break", "ancient", "future"]);
+function nameFrom(text) {
+  const words = (text.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’.\-]{2,}/g) || []).filter(w => !STOP.has(w.toLowerCase()));
+  return words.sort((a, b) => b.length - a.length)[0] || "";
+}
+function numberFrom(text) {
+  for (const m of text.matchAll(/(\d{1,3})\s*[\/|]\s*(\d{2,3})/g)) if (+m[2] >= 10 && +m[1] > 0) return {num: +m[1], total: +m[2]};
+  return null;
+}
+function parseTyped(t) {
+  const m = t.match(/(\d{1,3})\s*\/\s*(\d{2,3})\s*$/), m2 = t.match(/(\d{1,3})\s*$/);
+  if (m) return {term: t.slice(0, m.index).trim(), num: +m[1], total: +m[2]};
+  if (m2 && m2.index > 0) return {term: t.slice(0, m2.index).trim(), num: +m2[1], total: 0};
+  return {term: t.trim(), num: 0, total: 0};
+}
+function refreshId(card) {
+  const old = $("list").querySelector(`li[data-id="${card.id}"] .idbox`);
+  if (old) old.replaceWith(idBox(card));
+}
+function setId(card, state, msg) { card.idState = state; card.idMsg = msg || ""; refreshId(card); }
+async function run(card, job) {
+  if (!cards.includes(card)) return;
+  setId(card, "working", "Söker …");
+  try { await job(); }
+  catch (e) {
+    setId(card, "error", e.code === "ocr" ? "Textavläsningen kunde inte laddas. Kontrollera internetanslutningen och försök igen." : "Prisdatabasen svarar inte just nu. Försök igen om en stund.");
+    return;
+  }
+  card.idState = "done"; await save(card); refreshId(card);
+}
+async function lookup(card, term, num, total) {
+  const lang = setting("lang", "en");
+  if (!term) { card.cands = []; card.idMsg = "Namnet gick inte att läsa. Skriv namn och nummer i fältet ovan, till exempel Pikachu 25/102, och tryck Sök."; return; }
+  const q = async n => { const j = await getJson(`${API}${lang}/cards?name=${encodeURIComponent(term)}` + (n ? `&localId=${encodeURIComponent(n)}` : "")); return Array.isArray(j) ? j : []; };
+  let list = await q(num || "");
+  if (num && !list.length) list = await q(String(num).padStart(3, "0"));
+  if (num) list = list.filter(c => parseInt(c.localId, 10) === num);
+  const found = (await Promise.all(list.slice(0, 12).map(c => getJson(`${API}${lang}/cards/${encodeURIComponent(c.id)}`).catch(() => null)))).filter(Boolean).map(d => {
+    const m = d.pricing?.cardmarket;
+    return {id: d.id, lang, name: d.name, localId: d.localId, set: d.set?.name || "", official: d.set?.cardCount?.official || 0, image: d.image || "", rarity: d.rarity || "",
+      cm: m ? {trend: m.trend ?? null, avg: m.avg ?? null, low: m.low ?? null, avg7: m.avg7 ?? null, trendHolo: m["trend-holo"] ?? null, updated: (m.updated || "").slice(0, 10)} : null};
+  });
+  const exact = total ? found.filter(c => c.official === total) : [];
+  const shown = exact.length ? exact : found;
+  await sek();
+  card.match = null; card.cands = shown;
+  if (!shown.length) card.idMsg = "Hittade inget kort med det namnet och numret. Kontrollera stavningen, eller välj ett annat språk på korten.";
+  else if (num && shown.length === 1) choose(card, shown[0]);
+  else card.idMsg = num ? "" : "Numret gick inte att läsa. Välj kortet, eller skriv namn och nummer i fältet ovan och tryck Sök.";
+}
+function choose(card, c) {
+  card.match = c;
+  if (!card.name || card.name === card.autoName) { card.autoName = card.name = `${c.name} ${c.localId}${c.official ? "/" + c.official : ""}`; const i = document.getElementById("name" + card.id); if (i) i.value = card.name; }
+  card.idMsg = ""; save(card); resetZip();
+}
+async function identify(card) {
+  return run(card, async () => {
+    if (!tess) setId(card, "working", "Hämtar textavläsningen. Första gången tar det en stund …");
+    const w = await ocr();
+    setId(card, "working", "Läser av kortet …");
+    const term = nameFrom(await readText(w, await cropOf(card.front.image, .08, .03, .8, .11, 1.5), 7));
+    let n = numberFrom(await readText(w, await cropOf(card.front.image, .02, .925, .98, .995, 2.5), 11, "0123456789/"));
+    if (!n) n = numberFrom(await readText(w, await cropOf(card.front.image, .02, .925, .98, .995, 2.5, true), 11, "0123456789/"));
+    setId(card, "working", "Söker i prisdatabasen …");
+    await lookup(card, term, n?.num || 0, n?.total || 0);
+  });
+}
+let idChain = Promise.resolve();
+const queueId = (card, job = identify) => { setId(card, "working", "Väntar på tur …"); idChain = idChain.then(() => job(card)).catch(() => {}); };
+function afterFront(card) { card.match = null; card.cands = null; card.idMsg = ""; card.idState = ""; if (setting("auto", true)) { card.idState = "working"; card.idMsg = "Väntar på tur …"; queueId(card); } }
+function typedSearch(card) {
+  const i = document.getElementById("name" + card.id), t = (i?.value || card.name || "").trim();
+  if (!t) return setId(card, "none", "Skriv namn och nummer i fältet ovan, till exempel Pikachu 25/102.");
+  card.name = t; save(card);
+  const {term, num, total} = parseTyped(t);
+  queueId(card, c => run(c, () => lookup(c, term, num, total)));
+}
+function cardLinks(c) {
+  const key = `${c.name} ${c.localId}`, full = `${c.name} ${c.localId}${c.official ? "/" + c.official : ""}`;
+  return [["Cardmarket", `https://www.cardmarket.com/en/Pokemon/Products/Search?searchString=${encodeURIComponent(key)}`], ["Tradera", `https://www.tradera.com/search?q=${encodeURIComponent("pokemon " + full)}`]]
+    .map(([t, href]) => el("a", {className: "btn", href, target: "_blank", rel: "noopener", textContent: t + " ↗"}));
+}
+function candInfo(c) {
+  const lines = [el("b", {textContent: `${c.name} ${c.localId}${c.official ? "/" + c.official : ""}`}), el("small", {textContent: [c.set, c.rarity].filter(Boolean).join(" · ")})];
+  if (c.cm?.trend != null) lines.push(el("small", {className: "num", textContent: `Cardmarket trend ${eur(c.cm.trend)}${kr(c.cm.trend)}`}));
+  else lines.push(el("small", {textContent: "Inget Cardmarket-pris hittades"}));
+  return lines;
+}
+const thumb = c => c.image ? [el("img", {src: c.image + "/low.webp", alt: "", loading: "lazy"})] : [];
+function idBox(card) {
+  const box = el("div", {className: "idbox"}), m = card.match;
+  if (card.idState === "working") { box.append(el("p", {textContent: card.idMsg || "Söker …", role: "status"})); return box; }
+  if (m) {
+    const info = el("div", {}, ...candInfo(m));
+    box.append(el("div", {className: "chosen"}, ...thumb(m), info));
+    if (m.cm) {
+      const extra = [m.cm.low != null ? `Lägsta ${eur(m.cm.low)}` : "", m.cm.avg7 != null ? `snitt 7 dagar ${eur(m.cm.avg7)}` : "", m.cm.trendHolo != null ? `holo trend ${eur(m.cm.trendHolo)}` : ""].filter(Boolean).join(" · ");
+      if (extra) info.append(el("small", {className: "num", textContent: extra}));
+      if (m.cm.updated) info.append(el("small", {textContent: "Uppdaterad " + m.cm.updated}));
+      if (m.cm.trend != null && rate) box.append(el("button", {type: "button", textContent: `Sätt trendpriset som mitt pris (${Math.round(m.cm.trend * rate)} kr)`, onclick: () => {
+        card.price = String(Math.round(m.cm.trend * rate)); const i = document.getElementById("price" + card.id); if (i) i.value = card.price; save(card); resetZip();
+      }}));
+    }
+    box.append(el("p", {className: "mute", textContent: "Cardmarket-priset är marknadens genomsnitt. Ditt pris beror på kortets skick."}));
+    box.append(el("div", {className: "row"}, ...cardLinks(m)));
+    if (card.cands?.length > 1) box.append(el("button", {type: "button", textContent: "Fel kort? Välj ett annat", onclick: () => { card.match = null; refreshId(card); }}));
+  } else if (card.cands?.length) {
+    box.append(el("p", {textContent: card.idMsg || "Vilket kort är det? Välj det som stämmer."}));
+    card.cands.forEach(c => { const b = el("button", {type: "button", className: "cand"}, ...thumb(c), el("span", {}, ...candInfo(c))); b.onclick = () => { choose(card, c); refreshId(card); }; box.append(b); });
+  } else if (card.idMsg) box.append(el("p", {className: card.idState === "error" ? "err" : "", textContent: card.idMsg}));
+  else if (!card.front) return el("div", {hidden: true, className: "idbox"});
+  else box.append(el("p", {className: "mute", textContent: "Kortet är inte igenkänt än."}));
+  const row = el("div", {className: "row"});
+  if (card.front) row.append(el("button", {type: "button", textContent: "Läs av kortet", onclick: () => queueId(card)}));
+  row.append(el("button", {type: "button", textContent: "Sök med namnet ovan", onclick: () => typedSearch(card)}));
+  box.append(row);
+  return box;
+}
 
 /* ---------- listan ---------- */
 let urls = [];
@@ -524,7 +722,8 @@ function render() {
     if (card.front && card.back)
       actions.append(el("button", {type: "button", textContent: "Spara som en bild", onclick: async () => offer(fileBase(card, i) + ".jpg", await combine(card))}));
     actions.append(confirmButton("Ta bort kort", async () => { if (busy) return; cards.splice(cards.indexOf(card), 1); await remove(card.id); render(); }));
-    return el("li", {}, el("h2", {textContent: "Kort " + (i+1)}), sides, fields, actions);
+    const li = el("li", {}, el("h2", {textContent: "Kort " + (i+1)}), sides, fields, idBox(card), actions);
+    li.dataset.id = card.id; return li;
   }));
 }
 
@@ -559,13 +758,13 @@ $("zip").onclick = async () => {
   if (ready) return offer(ready.name, ready.blob);
   busy = true; $("zip").disabled = true;
   try {
-    const zip = new JSZip(), rows = [["Nr", "Namn", "Skick", "Pris (kr)", "Framsida", "Baksida"]];
+    const zip = new JSZip(), rows = [["Nr", "Namn", "Skick", "Pris (kr)", "Set", "Cardmarket trend (EUR)", "Framsida", "Baksida"]];
     for (let i = 0; i < cards.length; i++) {
       say(`Packar kort ${i+1} av ${cards.length} …`);
       const c = cards[i], base = fileBase(c, i), names = ["", ""];
       ["front", "back"].forEach((s, k) => { if (c[s]) { names[k] = `${base}_${SIDE[s].toLowerCase()}.jpg`; zip.file(names[k], c[s].image); } });
       if ($("combo").checked && c.front && c.back) zip.file(base + "_bada.jpg", await combine(c));
-      rows.push([i+1, c.name, c.cond, c.price, ...names]);
+      rows.push([i+1, c.name, c.cond, c.price, c.match?.set || "", c.match?.cm?.trend != null ? String(c.match.cm.trend).replace(".", ",") : "", ...names]);
     }
     zip.file("kort.csv", "﻿" + rows.map(r => r.map(csvCell).join(";")).join("\r\n"));
     const d = new Date(), pad = n => String(n).padStart(2, "0");
