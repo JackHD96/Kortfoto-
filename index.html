@@ -52,6 +52,15 @@ input:not([type=file]):not([type=checkbox]),select{font:16px var(--body);width:1
 .chosen{display:flex;gap:10px;align-items:center}
 .chosen>div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .chosen img{width:60px;height:84px;object-fit:contain;flex:none}
+#lib{position:fixed;inset:0;z-index:20;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(16px,env(safe-area-inset-left,0px))}
+.libbar{display:flex;gap:8px;align-items:center}.libbar h2{flex:1;font-size:24px;min-width:0}.libbar button{flex:none}
+#libbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#libbody>*{flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.tile{display:flex;flex-direction:column;gap:4px;align-items:center;padding:6px;min-height:0;font-size:12px;font-weight:500;text-align:center}
+.tile img{width:100%;aspect-ratio:63/88;object-fit:contain}
+.setrow img{width:84px;height:40px;object-fit:contain}
+.bigcard{width:min(100%,280px);aspect-ratio:63/88;object-fit:contain;align-self:center}
 .num{font-variant-numeric:tabular-nums}
 a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 #sview{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
@@ -72,6 +81,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
     <button id="backs" hidden></button>
     <button id="shoot">Fota ett kort</button>
     <button id="import">Importera flera bilder</button>
+    <button id="libopen">Bibliotek: bläddra bland alla set</button>
     <label>Ordning på importerade bilder
       <select id="order">
         <option value="pairs">Fram, bak, fram, bak</option>
@@ -105,6 +115,12 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 
   <p class="mute" id="storage">Korten sparas bara i den här webbläsaren på den här enheten. Ladda ner bilderna när du är klar, eftersom rensad webbdata tar bort dem.</p>
 </main>
+
+<div id="lib" hidden role="dialog" aria-modal="true" aria-labelledby="libtitle">
+  <div class="libbar"><button id="libback" hidden>‹ Tillbaka</button><h2 id="libtitle">Bibliotek</h2><button id="libclose">Stäng</button></div>
+  <input id="libsearch" type="search" placeholder="Sök kort på namn" autocomplete="off">
+  <div id="libbody"></div>
+</div>
 
 <div id="series" hidden role="dialog" aria-modal="true" aria-labelledby="stitle">
   <h2 id="stitle"></h2>
@@ -598,6 +614,11 @@ async function lookup(card, term, num, total) {
   else if (num && shown.length === 1) choose(card, shown[0]);
   else card.idMsg = num ? "" : "Numret gick inte att läsa. Välj kortet, eller skriv namn och nummer i fältet ovan och tryck Sök.";
 }
+function toCand(d, lang) {
+  const m = d.pricing?.cardmarket;
+  return {id: d.id, lang, name: d.name, localId: d.localId, set: d.set?.name || "", official: d.set?.cardCount?.official || 0, image: d.image || "", rarity: d.rarity || "",
+    cm: m ? {trend: m.trend ?? null, avg: m.avg ?? null, low: m.low ?? null, avg7: m.avg7 ?? null, trendHolo: m["trend-holo"] ?? null, updated: (m.updated || "").slice(0, 10)} : null};
+}
 function choose(card, c) {
   card.match = c;
   if (!card.name || card.name === card.autoName) { card.autoName = card.name = `${c.name} ${c.localId}${c.official ? "/" + c.official : ""}`; const i = document.getElementById("name" + card.id); if (i) i.value = card.name; }
@@ -617,7 +638,8 @@ async function identify(card) {
 }
 let idChain = Promise.resolve();
 const queueId = (card, job = identify) => { setId(card, "working", "Väntar på tur …"); idChain = idChain.then(() => job(card)).catch(() => {}); };
-function afterFront(card) { card.match = null; card.cands = null; card.idMsg = ""; card.idState = ""; if (setting("auto", true)) { card.idState = "working"; card.idMsg = "Väntar på tur …"; queueId(card); } }
+function afterFront(card) { if (card.preset) { card.preset = false; return; }
+  card.match = null; card.cands = null; card.idMsg = ""; card.idState = ""; if (setting("auto", true)) { card.idState = "working"; card.idMsg = "Väntar på tur …"; queueId(card); } }
 function typedSearch(card) {
   const i = document.getElementById("name" + card.id), t = (i?.value || card.name || "").trim();
   if (!t) return setId(card, "none", "Skriv namn och nummer i fältet ovan, till exempel Pikachu 25/102.");
@@ -665,6 +687,86 @@ function idBox(card) {
   row.append(el("button", {type: "button", textContent: "Sök med namnet ovan", onclick: () => typedSearch(card)}));
   box.append(row);
   return box;
+}
+
+/* ---------- bibliotek ---------- */
+const memo = new Map();
+async function cached(url) { if (memo.has(url)) return memo.get(url); const j = await getJson(url); if (j) memo.set(url, j); return j; }
+const SERIES_ORDER = ["me", "sv", "swsh", "sm", "xy", "bw", "col", "hgss", "pl", "dp", "ex", "ecard", "neo", "gym", "base"];
+let libHist = [], libView = null, libTimer = 0;
+function openLib() { $("lib").hidden = false; document.body.style.overflow = "hidden"; libHist = []; libView = {t: "series"}; $("libsearch").value = ""; drawLib(); }
+function closeLib() { $("lib").hidden = true; document.body.style.overflow = ""; }
+function goLib(v) { libHist.push(libView); libView = v; $("libsearch").value = ""; drawLib(); }
+$("libopen").onclick = openLib; $("libclose").onclick = closeLib;
+$("libback").onclick = () => { libView = libHist.pop(); $("libsearch").value = ""; drawLib(); };
+$("libsearch").oninput = () => { clearTimeout(libTimer); libTimer = setTimeout(drawLib, 350); };
+const lowImg = c => c.image ? el("img", {src: c.image + "/low.webp", alt: "", loading: "lazy"}) : el("span", {textContent: "–"});
+function cardTile(c) {
+  const b = el("button", {type: "button", className: "tile"}, lowImg(c), el("span", {textContent: `${c.localId} ${c.name}`}));
+  b.onclick = () => goLib({t: "card", id: c.id}); return b;
+}
+async function drawLib() {
+  const v = libView, body = $("libbody"), lang = setting("lang", "en"), q = $("libsearch").value.trim(), ql = q.toLowerCase();
+  $("libback").hidden = !libHist.length;
+  $("libsearch").hidden = v.t === "card";
+  body.replaceChildren(el("p", {className: "mute", textContent: "Hämtar …"}));
+  try {
+    if (v.t === "card") {
+      $("libtitle").textContent = "Kort";
+      const d = await cached(`${API}${lang}/cards/${encodeURIComponent(v.id)}`); await sek();
+      if (v !== libView) return;
+      if (!d) throw new Error("saknas");
+      const c = toCand(d, lang), info = el("div", {className: "stack"}, ...candInfo(c));
+      info.className = "chosen"; info.style.flexDirection = "column"; info.style.alignItems = "flex-start";
+      const extra = c.cm ? [c.cm.low != null ? `Lägsta ${eur(c.cm.low)}` : "", c.cm.avg7 != null ? `snitt 7 dagar ${eur(c.cm.avg7)}` : "", c.cm.trendHolo != null ? `holo trend ${eur(c.cm.trendHolo)}` : ""].filter(Boolean).join(" · ") : "";
+      const photoBtn = el("button", {type: "button", className: "primary", textContent: "Fota det här kortet", onclick: () => {
+        const card = newCard(); card.match = c; card.preset = true; card.name = card.autoName = `${c.name} ${c.localId}${c.official ? "/" + c.official : ""}`;
+        if (c.cm?.trend != null && rate) card.price = String(Math.round(c.cm.trend * rate));
+        closeLib(); shoot(card, "front");
+      }});
+      body.replaceChildren(el("img", {className: "bigcard", src: c.image ? c.image + "/high.webp" : "", alt: c.name}), info,
+        ...(extra ? [el("p", {className: "mute num", textContent: extra + (c.cm.updated ? " · uppdaterad " + c.cm.updated : "")})] : []),
+        el("p", {className: "mute", textContent: "Cardmarket-priset är marknadens genomsnitt. Ditt pris beror på kortets skick."}),
+        photoBtn, el("div", {className: "row"}, ...cardLinks(c)));
+      return;
+    }
+    if (q && v.t !== "cards") {   // global namnsökning
+      $("libtitle").textContent = "Sökresultat";
+      const list = await getJson(`${API}${lang}/cards?name=${encodeURIComponent(q)}`);
+      if (v !== libView || q !== $("libsearch").value.trim()) return;
+      const found = Array.isArray(list) ? list : [];
+      body.replaceChildren(el("p", {className: "mute", textContent: found.length ? `${found.length} kort${found.length > 60 ? ", de första 60 visas" : ""}` : "Inga kort hittades."}), el("div", {className: "grid"}, ...found.slice(0, 60).map(cardTile)));
+      return;
+    }
+    if (v.t === "series") {
+      $("libtitle").textContent = "Bibliotek";
+      const list = await cached(`${API}${lang}/series`);
+      if (v !== libView) return;
+      const rank = x => { const i = SERIES_ORDER.indexOf(x.id); return i < 0 ? 99 : i; };
+      const rows = (Array.isArray(list) ? list : []).slice().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+      if (!rows.length) throw new Error("tom");
+      body.replaceChildren(el("p", {className: "mute", textContent: "Välj en serie. Skriv ett kortnamn i sökrutan för att söka bland alla set."}),
+        ...rows.map(r => { const b = el("button", {type: "button", className: "cand setrow"}, ...(r.logo ? [el("img", {src: r.logo + ".webp", alt: "", loading: "lazy"})] : []), el("span", {}, el("b", {textContent: r.name}))); b.onclick = () => goLib({t: "sets", id: r.id, name: r.name}); return b; }));
+    } else if (v.t === "sets") {
+      $("libtitle").textContent = v.name;
+      const d = await cached(`${API}${lang}/series/${encodeURIComponent(v.id)}`);
+      if (v !== libView) return;
+      const sets = (d?.sets || []).slice().reverse();
+      body.replaceChildren(el("p", {className: "mute", textContent: "Nyaste set först."}), ...sets.map(r => {
+        const n = r.cardCount?.official || r.cardCount?.total || 0;
+        const b = el("button", {type: "button", className: "cand setrow"}, ...(r.logo ? [el("img", {src: r.logo + ".webp", alt: "", loading: "lazy"})] : []), el("span", {}, el("b", {textContent: r.name}), el("small", {textContent: n ? n + " kort" : ""})));
+        b.onclick = () => goLib({t: "cards", id: r.id, name: r.name}); return b; }));
+    } else if (v.t === "cards") {
+      $("libtitle").textContent = v.name;
+      const d = await cached(`${API}${lang}/sets/${encodeURIComponent(v.id)}`);
+      if (v !== libView) return;
+      const all = d?.cards || [], shown = ql ? all.filter(c => c.name.toLowerCase().includes(ql) || String(c.localId).toLowerCase() === ql) : all;
+      body.replaceChildren(el("p", {className: "mute", textContent: `${shown.length} av ${all.length} kort`}), el("div", {className: "grid"}, ...shown.map(cardTile)));
+    }
+  } catch (e) {
+    if (v !== libView) return;
+    body.replaceChildren(el("p", {className: "err", textContent: "Biblioteket kunde inte hämtas. Kontrollera internetanslutningen och försök igen."}), el("button", {type: "button", textContent: "Försök igen", onclick: drawLib}));
+  }
 }
 
 /* ---------- listan ---------- */
