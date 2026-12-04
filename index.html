@@ -1,0 +1,588 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<title>Kortfoto</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+/* Layout: en spalt, stor fotoknapp överst, kortpärm under, exportrad sist */
+:root{--bg:#eef1f5;--panel:#fff;--fg:#17202e;--mute:#586579;--line:#cfd6e0;--accent:#2347c5;--on:#fff;--foil:#f2c230;--bad:#b3261e;--mat:#10151d;
+--disp:"Barlow Condensed","Arial Narrow",sans-serif;--body:Barlow,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151d;--panel:#1a212d;--fg:#e8edf5;--mute:#9aa7ba;--line:#323d4e;--accent:#8aa6ff;--on:#0c1220;--bad:#ff8a80;--mat:#05070a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10151d;--panel:#1a212d;--fg:#e8edf5;--mute:#9aa7ba;--line:#323d4e;--accent:#8aa6ff;--on:#0c1220;--bad:#ff8a80;--mat:#05070a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--body)}
+main{max-width:640px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+h1,h2{font-family:var(--disp);margin:0;line-height:1.05;text-wrap:balance}
+h1{font-size:40px}h2{font-size:26px}
+p{margin:0}.mute{color:var(--mute);font-size:14px}
+button,.btn{font:600 16px var(--body);min-height:46px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid var(--foil);outline-offset:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.big{font:700 26px var(--disp);min-height:72px;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 130px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.note{border-left:4px solid var(--foil);background:var(--panel);padding:10px 12px}
+#status{min-height:1.4em}
+.err{color:var(--bad)}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.slot{aspect-ratio:63/88;max-width:100%;padding:0;overflow:hidden;background:var(--bg);border:1px dashed var(--line);position:relative}
+.slot img{width:100%;height:100%;object-fit:contain;display:block}
+.slot span{position:absolute;left:6px;bottom:6px;background:var(--mat);color:#fff;font-size:12px;padding:2px 7px;border-radius:4px}
+.fields{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+@media (max-width:480px){.fields{grid-template-columns:1fr 1fr}.fields label:first-child{grid-column:1/-1}}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute);min-width:0}
+input:not([type=file]):not([type=checkbox]),select{font:16px var(--body);width:100%;min-height:42px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+#series,#live,#editor{position:fixed;inset:0;z-index:20;background:var(--mat);color:#fff;display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(16px,env(safe-area-inset-left,0px))}
+#series button:not(.primary),#live button:not(.primary),#editor button:not(.primary){background:#222b39;color:#fff;border-color:#47546a}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#view{touch-action:none;max-width:100%}
+#finder{flex:1;min-height:0;position:relative;overflow:hidden}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#guide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:min(78%,110vw);max-width:84%;aspect-ratio:63/88;border:2px dashed var(--foil);border-radius:12px;pointer-events:none}
+#livemsg{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:12px;text-align:center;background:var(--mat);max-width:420px;margin:0 auto}
+#sview{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#simg{width:100%;height:100%;object-fit:contain}
+#series>p{text-align:center}
+#series .row,#live .row,#editor .row{max-width:640px;width:100%;margin:0 auto}
+#series .row>*,#live .row>*,#editor .row>*{flex-basis:90px}
+</style>
+
+<main>
+  <header class="stack">
+    <h1>Kortfoto</h1>
+    <p class="mute">Fota framsida och baksida, få raka och beskurna bilder med ordnade filnamn.</p>
+  </header>
+
+  <section class="stack">
+    <button class="primary big" id="start">Fota många kort i följd</button>
+    <button id="backs" hidden></button>
+    <button id="shoot">Fota ett kort</button>
+    <button id="import">Importera flera bilder</button>
+    <label>Ordning på importerade bilder
+      <select id="order">
+        <option value="pairs">Fram, bak, fram, bak</option>
+        <option value="same">Alla framsidor, sedan baksidorna i samma ordning</option>
+        <option value="reverse">Alla framsidor, sedan baksidorna i omvänd ordning</option>
+      </select>
+    </label>
+    <p class="mute">Lägg kortet på ett enfärgat underlag med tydlig kontrast, till exempel svart tyg. Använd jämnt ljus utan blixt.</p>
+    <p id="status" role="status"></p>
+    <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="files" accept="image/*" multiple hidden>
+  </section>
+
+  <section class="stack">
+    <h2 id="count">Mina kort</h2>
+    <p class="note" id="empty">Här visas dina kort med framsida och baksida. Tryck på Fota många kort i följd för att börja.</p>
+    <ul id="list"></ul>
+  </section>
+
+  <section class="stack" id="export" hidden>
+    <h2>Spara bilderna</h2>
+    <button class="primary" id="zip">Ladda ner alla (zip)</button>
+    <label style="flex-direction:row;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="combo"> Ta även med en bild per kort med båda sidorna bredvid varandra</label>
+    <p class="mute">Zip-filen innehåller bilderna och listan kort.csv med namn, skick och pris.</p>
+    <button id="clear">Rensa alla kort</button>
+  </section>
+
+  <p class="mute" id="storage">Korten sparas bara i den här webbläsaren på den här enheten. Ladda ner bilderna när du är klar, eftersom rensad webbdata tar bort dem.</p>
+</main>
+
+<div id="series" hidden role="dialog" aria-modal="true" aria-labelledby="stitle">
+  <h2 id="stitle"></h2>
+  <p id="stext" role="status"></p>
+  <div id="sview"><img id="simg" alt=""></div>
+  <div class="row"><button id="sredo">Ta om förra</button><button id="sskip">Hoppa över</button><button id="sflip">Vänd ordningen</button></div>
+  <div class="row"><button id="sdone">Avsluta</button><button id="sswitch">Klar, fota baksidorna</button></div>
+  <div class="row"><button class="primary big" id="snext"></button></div>
+</div>
+
+<div id="live" hidden role="dialog" aria-modal="true" aria-labelledby="ltitle">
+  <h2 id="ltitle">Framsida</h2>
+  <div id="finder">
+    <video id="video" autoplay playsinline muted></video>
+    <div id="guide"></div>
+    <div id="livemsg" hidden>
+      <p id="livetext"></p>
+      <button class="primary" id="native">Välj bild eller öppna enhetens kamera</button>
+    </div>
+  </div>
+  <div class="row"><button id="switch" hidden>Byt kamera</button><button id="liveclose">Avbryt</button></div>
+  <div class="row"><button class="primary big" id="snap" disabled>Ta bilden</button></div>
+</div>
+
+<div id="editor" hidden role="dialog" aria-modal="true" aria-labelledby="etitle">
+  <h2 id="etitle">Framsida</h2>
+  <p style="font-size:14px">Dra de gula punkterna till kortets fyra hörn.</p>
+  <div id="stage"><canvas id="view" tabindex="0"></canvas></div>
+  <div class="row">
+    <button id="rotate">Rotera</button>
+    <button id="retake">Ta om</button>
+    <button id="cancel">Avbryt</button>
+  </div>
+  <div class="row"><button class="primary big" id="ok">Använd bilden</button></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const OUT_W = 1260, OUT_H = 1760, MARGIN = 40;   // 63×88 mm med lite underlag runt, så att kanterna syns
+const CONDITIONS = ["", "Mint", "Near Mint", "Excellent", "Good", "Light Played", "Played", "Poor"];
+const SIDE = {front: "Framsida", back: "Baksida"};
+let cards = [], db = null, edit = null, target = null, busy = false;
+
+function say(text, bad) { $("status").textContent = text; $("status").className = bad ? "err" : ""; }
+
+/* ---------- lagring ---------- */
+const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const store = mode => db.transaction("cards", mode).objectStore("cards");
+async function openDb() {
+  try {
+    const r = indexedDB.open("kortfoto", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("cards", {keyPath: "id"});
+    db = await req(r);
+    cards = (await req(store("readonly").getAll())).sort((a, b) => a.id - b.id);
+  } catch (e) { db = null; memoryWarning(); }
+}
+function memoryWarning() {
+  $("storage").textContent = "Den här webbläsaren kunde inte spara korten. De försvinner när sidan stängs, så ladda ner bilderna direkt.";
+  $("storage").className = "note";
+}
+async function save(card) { if (db) try { await req(store("readwrite").put(card)); } catch (e) { memoryWarning(); } }
+async function remove(id) { if (db) try { await req(store("readwrite").delete(id)); } catch (e) { memoryWarning(); } }
+
+/* ---------- bildhantering ---------- */
+const toBlob = c => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("Kunde inte skapa bilden")), "image/jpeg", .92));
+function canvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+async function load(blob) {
+  const url = URL.createObjectURL(blob), img = new Image();
+  try { img.src = url; await img.decode(); return img; } finally { URL.revokeObjectURL(url); }
+}
+async function readPhoto(file) {
+  const img = await load(file), s = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = canvas(Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s));
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+/* Hittar kortet: största området som avviker från underlagets färg vid bildkanten. */
+function detect(src) {
+  const s = 320 / Math.max(src.width, src.height), w = Math.round(src.width * s), h = Math.round(src.height * s);
+  const c = canvas(w, h), g = c.getContext("2d"); g.drawImage(src, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data, edge = [[], [], []];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++)
+    if (x < 5 || y < 5 || x >= w - 5 || y >= h - 5) for (let k = 0; k < 3; k++) edge[k].push(d[(y * w + x) * 4 + k]);
+  const bg = edge.map(a => a.sort((p, q) => p - q)[a.length >> 1]);
+  const diff = new Uint8Array(w * h), hist = new Array(256).fill(0);
+  for (let i = 0; i < w * h; i++) {
+    diff[i] = Math.max(Math.abs(d[i*4] - bg[0]), Math.abs(d[i*4+1] - bg[1]), Math.abs(d[i*4+2] - bg[2]));
+    hist[diff[i]]++;
+  }
+  let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let n = 0, part = 0, best = 0, t = 40;
+  for (let i = 0; i < 256; i++) {
+    n += hist[i]; part += i * hist[i]; if (!n || n === w * h) continue;
+    const v = n * (w * h - n) * (part / n - (sum - part) / (w * h - n)) ** 2;
+    if (v > best) { best = v; t = i; }
+  }
+  t = Math.max(22, Math.min(t, 90));
+  const seen = new Uint8Array(w * h), stack = [];
+  let top = null;
+  for (let start = 0; start < w * h; start++) {
+    if (seen[start] || diff[start] <= t) continue;
+    let size = 0; const q = [null, null, null, null], score = [Infinity, -Infinity, -Infinity, Infinity];
+    seen[start] = 1; stack.push(start);
+    while (stack.length) {
+      const i = stack.pop(), x = i % w, y = (i / w) | 0; size++;
+      const a = x + y, b = x - y;
+      if (a < score[0]) { score[0] = a; q[0] = [x, y]; }
+      if (b > score[1]) { score[1] = b; q[1] = [x + 1, y]; }
+      if (a > score[2]) { score[2] = a; q[2] = [x + 1, y + 1]; }
+      if (b < score[3]) { score[3] = b; q[3] = [x, y + 1]; }
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w])
+        if (j >= 0 && j < w * h && !seen[j] && diff[j] > t) { seen[j] = 1; stack.push(j); }
+    }
+    if (!top || size > top.size) top = {size, q};
+  }
+  if (top) {
+    const q = top.q, area = Math.abs(q.reduce((a, p, i) => { const n = q[(i+1)%4]; return a + p[0]*n[1] - n[0]*p[1]; }, 0)) / 2;
+    if (area > w * h * .12 && area < w * h * .97 && top.size > area * .6)
+      return {found: true, quad: q.map(p => [p[0] / s, p[1] / s])};
+  }
+  const bh = Math.min(src.height * .8, src.width * .8 * 88 / 63), bw = bh * 63 / 88;
+  const x = (src.width - bw) / 2, y = (src.height - bh) / 2;
+  return {found: false, quad: [[x, y], [x + bw, y], [x + bw, y + bh], [x, y + bh]]};
+}
+/* Perspektivkorrigering: avbildar målrektangeln på fyrhörningen i fotot. */
+function warp(src, quad) {
+  const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  // Liggande markering vrids till stående
+  let q = quad;
+  if (len(q[0], q[1]) + len(q[3], q[2]) > len(q[0], q[3]) + len(q[1], q[2])) q = [q[3], q[0], q[1], q[2]];
+  const [p0, p1, p2, p3] = q;
+  const dx1 = p1[0]-p2[0], dx2 = p3[0]-p2[0], dx3 = p0[0]-p1[0]+p2[0]-p3[0];
+  const dy1 = p1[1]-p2[1], dy2 = p3[1]-p2[1], dy3 = p0[1]-p1[1]+p2[1]-p3[1];
+  const den = dx1*dy2 - dx2*dy1;
+  const g = (dx3*dy2 - dx2*dy3) / den, h = (dx1*dy3 - dx3*dy1) / den;
+  const a = p1[0]-p0[0]+g*p1[0], b = p3[0]-p0[0]+h*p3[0], d = p1[1]-p0[1]+g*p1[1], e = p3[1]-p0[1]+h*p3[1];
+  const sw = src.width, sh = src.height, S = src.getContext("2d").getImageData(0, 0, sw, sh).data;
+  const out = canvas(OUT_W, OUT_H), og = out.getContext("2d"), img = og.createImageData(OUT_W, OUT_H), O = img.data;
+  for (let y = 0, o = 0; y < OUT_H; y++) {
+    const v = (y + .5 - MARGIN) / (OUT_H - 2 * MARGIN);
+    for (let x = 0; x < OUT_W; x++, o += 4) {
+      const u = (x + .5 - MARGIN) / (OUT_W - 2 * MARGIN), z = g*u + h*v + 1;
+      const X = Math.max(0, Math.min(sw - 1.001, (a*u + b*v + p0[0]) / z - .5));
+      const Y = Math.max(0, Math.min(sh - 1.001, (d*u + e*v + p0[1]) / z - .5));
+      const xi = X | 0, yi = Y | 0, fx = X - xi, fy = Y - yi, i = (yi * sw + xi) * 4, j = i + sw * 4;
+      for (let k = 0; k < 3; k++)
+        O[o+k] = (S[i+k]*(1-fx) + S[i+4+k]*fx) * (1-fy) + (S[j+k]*(1-fx) + S[j+4+k]*fx) * fy;
+      O[o+3] = 255;
+    }
+  }
+  og.putImageData(img, 0, 0);
+  return out;
+}
+async function makeSide(photo, quad) { return {photo: await toBlob(photo), quad, image: await toBlob(warp(photo, quad))}; }
+
+/* ---------- redigerare ---------- */
+const view = $("view");
+function openEditor(photo, quad, found) {
+  edit = {photo, quad, drag: -1, sel: 0};
+  const {card, side} = target;
+  $("etitle").textContent = `Kort ${number(card)}: ${SIDE[side].toLowerCase()}`;
+  $("editor").hidden = false; document.body.style.overflow = "hidden";
+  $("ok").textContent = side === "front" && !card.back ? "Använd och fota baksidan" : "Använd bilden";
+  $("editor").querySelector("p").textContent = found ? "Kontrollera att de gula punkterna sitter i kortets hörn." : "Kortet hittades inte automatiskt. Dra de gula punkterna till hörnen.";
+  fit();
+}
+function fit() {
+  if (!edit) return;
+  const box = $("stage").getBoundingClientRect(), p = edit.photo, pad = 18;
+  const s = Math.min((box.width - pad*2) / p.width, (box.height - pad*2) / p.height), r = devicePixelRatio || 1;
+  edit.s = s; edit.pad = pad;
+  const w = p.width*s + pad*2, h = p.height*s + pad*2;
+  view.style.width = w + "px"; view.style.height = h + "px";
+  view.width = w * r; view.height = h * r; edit.r = r; draw();
+}
+function draw() {
+  const g = view.getContext("2d"), {photo, quad, s, pad, r} = edit;
+  g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, view.width, view.height);
+  g.drawImage(photo, pad, pad, photo.width*s, photo.height*s);
+  const pts = quad.map(p => [p[0]*s + pad, p[1]*s + pad]);
+  g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath();
+  g.strokeStyle = "#f2c230"; g.lineWidth = 2; g.stroke();
+  pts.forEach((p, i) => { g.beginPath(); g.arc(p[0], p[1], 11, 0, 7); g.fillStyle = i === edit.drag ? "#f2c23033" : "#f2c23088"; g.fill(); g.stroke(); });
+  if (edit.drag >= 0) {   // förstoringsglas, så fingret inte skymmer hörnet
+    const q = quad[edit.drag], size = 110, x = pts[edit.drag][0] < view.width/r/2 ? view.width/r - size - 4 : 4;
+    g.save(); g.beginPath(); g.rect(x, 4, size, size); g.clip(); g.fillStyle = "#000"; g.fill();
+    g.drawImage(photo, q[0]-40/s/1.5, q[1]-40/s/1.5, 80/s/1.5, 80/s/1.5, x, 4, size, size);
+    g.beginPath(); g.moveTo(x+size/2, 4); g.lineTo(x+size/2, 4+size); g.moveTo(x, 4+size/2); g.lineTo(x+size, 4+size/2);
+    g.lineWidth = 1; g.stroke(); g.restore();
+  }
+}
+const at = ev => { const b = view.getBoundingClientRect(); return [(ev.clientX - b.left - edit.pad)/edit.s, (ev.clientY - b.top - edit.pad)/edit.s]; };
+function movePoint(i, x, y) { edit.quad[i] = [Math.max(0, Math.min(edit.photo.width, x)), Math.max(0, Math.min(edit.photo.height, y))]; draw(); }
+view.onpointerdown = ev => {
+  const p = at(ev), d = edit.quad.map(q => Math.hypot(q[0]-p[0], q[1]-p[1])), i = d.indexOf(Math.min(...d));
+  if (d[i] * edit.s > 60) return;
+  edit.drag = edit.sel = i; edit.off = [edit.quad[i][0]-p[0], edit.quad[i][1]-p[1]];
+  view.setPointerCapture(ev.pointerId); draw();
+};
+view.onpointermove = ev => { if (edit && edit.drag >= 0) { const p = at(ev); movePoint(edit.drag, p[0]+edit.off[0], p[1]+edit.off[1]); } };
+view.onpointerup = view.onpointercancel = () => { if (edit) { edit.drag = -1; draw(); } };
+view.onkeydown = ev => {   // siffrorna 1–4 väljer hörn, piltangenter flyttar
+  if (/^[1-4]$/.test(ev.key)) { edit.sel = ev.key - 1; return; }
+  const m = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1]}[ev.key];
+  if (m) { ev.preventDefault(); const q = edit.quad[edit.sel], k = ev.shiftKey ? 20 : 4; movePoint(edit.sel, q[0]+m[0]*k, q[1]+m[1]*k); }
+};
+addEventListener("resize", fit);
+$("rotate").onclick = () => {
+  const p = edit.photo, c = canvas(p.height, p.width), g = c.getContext("2d");
+  g.translate(p.height, 0); g.rotate(Math.PI/2); g.drawImage(p, 0, 0);
+  const q = edit.quad.map(([x, y]) => [p.height - y, x]);
+  edit.photo = c; edit.quad = [q[3], q[0], q[1], q[2]]; fit();
+};
+function closeEditor() { edit = null; $("editor").hidden = true; document.body.style.overflow = ""; }
+$("cancel").onclick = () => { closeEditor(); target = null; };
+$("retake").onclick = () => { closeEditor(); openCamera(); };
+$("ok").onclick = async () => {
+  if (busy) return; busy = true;
+  const {photo, quad} = edit, {card, side} = target;
+  const next = side === "front" && !card.back;
+  // Kameran måste öppnas direkt i klicket, innan bildbehandlingen startar
+  closeEditor();
+  if (next) { target = {card, side: "back"}; openCamera(); } else target = null;
+  try {
+    say("Beskär bilden …");
+    await new Promise(r => setTimeout(r, 30));
+    card[side] = await makeSide(photo, quad);
+    if (!cards.includes(card)) cards.push(card);
+    await save(card); render();
+    say(`${SIDE[side]} sparad för kort ${number(card)}.`);
+  } catch (e) { say("Bilden kunde inte sparas: " + e.message, true); }
+  busy = false;
+};
+
+/* ---------- kamera ---------- */
+let stream = null, session = 0, deviceId = null, blocked = !!window.claude;   // inne i Claude används telefonens kameraapp direkt
+function stopStream() { session++; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $("video").srcObject = null; $("snap").disabled = true; }
+function closeCamera() { stopStream(); $("live").hidden = true; document.body.style.overflow = ""; }
+function noCamera(text) {
+  $("livetext").textContent = text; $("livemsg").hidden = false; $("guide").hidden = true; $("switch").hidden = true;
+}
+async function openCamera() {
+  if (blocked || !navigator.mediaDevices?.getUserMedia) return $("cam").click();
+  stopStream(); const mine = session;
+  $("ltitle").textContent = `Kort ${number(target.card)}: ${SIDE[target.side].toLowerCase()}`;
+  $("live").hidden = false; $("livemsg").hidden = true; $("guide").hidden = false; document.body.style.overflow = "hidden";
+  try {
+    const video = {width: {ideal: 3840}, height: {ideal: 2160}};
+    if (deviceId) video.deviceId = {exact: deviceId}; else video.facingMode = {ideal: "environment"};
+    const s = await navigator.mediaDevices.getUserMedia({video, audio: false});
+    if (mine !== session) return s.getTracks().forEach(t => t.stop());
+    stream = s; $("video").srcObject = s; await $("video").play();
+    const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+    $("switch").hidden = cams.length < 2;
+    $("switch").onclick = () => {
+      const now = stream?.getVideoTracks()[0].getSettings().deviceId;
+      deviceId = cams[(cams.findIndex(d => d.deviceId === now) + 1) % cams.length].deviceId; openCamera();
+    };
+  } catch (e) {
+    if (mine !== session) return;
+    stopStream(); deviceId = null;
+    if (e.name === "NotAllowedError" || e.name === "SecurityError") {
+      blocked = true;
+      noCamera("Kameran är spärrad här. Tillåt kameran i webbläsarens inställningar och ladda om sidan. Inne i Claude går det inte att visa kamerabilden, använd då den nedladdade versionen av appen.");
+    } else noCamera("Kameran kunde inte startas. Kontrollera att den är ansluten och inte används av ett annat program, och försök igen.");
+  }
+}
+$("video").onloadeddata = () => { $("snap").disabled = false; };
+$("snap").onclick = () => {
+  const v = $("video"); if (!stream || !v.videoWidth) return;
+  const s = Math.min(1, 2400 / Math.max(v.videoWidth, v.videoHeight)), c = canvas(Math.round(v.videoWidth * s), Math.round(v.videoHeight * s));
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  closeCamera(); if (target.series) return seriesPhoto(c);
+  const r = detect(c); openEditor(c, r.quad, r.found);
+};
+$("native").onclick = () => { closeCamera(); $("cam").click(); };
+$("liveclose").onclick = () => { closeCamera(); target = null; };
+document.addEventListener("visibilitychange", () => { if (document.hidden && !$("live").hidden) { closeCamera(); target = null; } });
+
+/* ---------- serie ---------- */
+let series = null, surl = null;
+const missingBacks = () => cards.filter(c => c.front && !c.back);
+function startSeries(phase, list) {
+  if (busy) return;
+  series = {phase, made: [], queue: list || [], last: null, note: ""};
+  $("series").hidden = false; document.body.style.overflow = "hidden"; showSeries();
+}
+function endSeries() { series = null; target = null; $("series").hidden = true; document.body.style.overflow = ""; render(); }
+function showSeries() {
+  if (!series) return;
+  const {phase, made, queue, last, note} = series, front = phase === "front", card = queue[0];
+  const shown = front ? last?.front : (card ? card.front : last?.back);
+  if (surl) URL.revokeObjectURL(surl);
+  surl = shown ? URL.createObjectURL(shown.image) : null;
+  $("simg").hidden = !surl; if (surl) $("simg").src = surl;
+  $("simg").alt = front ? "Senaste framsidan" : "Kortet som ska fotas";
+  $("stitle").textContent = front ? `Framsidor: ${made.length} klara` : card ? `Baksida för kort ${number(card)} (${queue.length} kvar)` : "Alla baksidor är klara";
+  $("stext").textContent = note || (front ? (made.length ? "Bilden visar förra framsidan. Lägg fram nästa kort." : "Lägg fram första kortet och håll ordning på högen.") : card ? "Lägg fram kortet på bilden med baksidan upp." : "Tryck på Klart för att se korten.");
+  $("snext").textContent = front ? `Fota framsida ${made.length + 1}` : card ? "Fota baksidan" : "Klart";
+  $("sredo").hidden = !last; $("sskip").hidden = front || !card;
+  $("sflip").hidden = front || !!last || queue.length < 2;
+  $("sswitch").hidden = !front || !made.length;
+  $("sdone").hidden = !front && !card;
+  for (const b of $("series").querySelectorAll("button")) b.disabled = busy;
+}
+function seriesShot(card, side) { if (busy) return; target = {card, side, series: true}; openCamera(); }
+async function seriesPhoto(photo) {
+  const {card, side} = target; target = null; busy = true;
+  series.note = "Beskär bilden …"; showSeries();
+  try {
+    await new Promise(r => setTimeout(r, 30));
+    const r = detect(photo);
+    card[side] = await makeSide(photo, r.quad);
+    if (!cards.includes(card)) { cards.push(card); series.made.push(card); }
+    series.queue = series.queue.filter(c => c !== card);
+    series.last = card; await save(card); render();
+    series.note = r.found ? "" : "Hörnen hittades inte på förra bilden. Ta om den, eller justera den i listan efteråt.";
+  } catch (e) { series.note = "Bilden kunde inte sparas. Fota den igen."; }
+  busy = false; showSeries();
+}
+$("start").onclick = () => startSeries("front");
+$("backs").onclick = () => startSeries("back", missingBacks());
+$("snext").onclick = () => {
+  if (series.phase === "front") seriesShot(newCard(), "front");
+  else if (series.queue.length) seriesShot(series.queue[0], "back");
+  else endSeries();
+};
+$("sredo").onclick = () => seriesShot(series.last, series.phase);
+$("sskip").onclick = () => { series.queue.shift(); series.note = ""; showSeries(); };
+$("sflip").onclick = () => { series.queue.reverse(); showSeries(); };
+$("sswitch").onclick = () => { series = {phase: "back", made: [], queue: [...series.made], last: null, note: ""}; showSeries(); };
+$("sdone").onclick = endSeries;
+
+/* ---------- fotografering och import ---------- */
+const newCard = () => ({id: Math.max(Date.now(), ...cards.map(c => c.id + 1)), name: "", cond: "", price: "", front: null, back: null});
+const number = card => { const i = cards.indexOf(card); return i < 0 ? cards.length + 1 : i + 1; };
+function shoot(card, side) { if (busy) return; target = {card, side}; openCamera(); }
+$("shoot").onclick = () => shoot(newCard(), "front");
+$("cam").onchange = async ev => {
+  const file = ev.target.files[0]; ev.target.value = "";
+  if (!file || !target) return;
+  try {
+    say("Öppnar bilden …");
+    const photo = await readPhoto(file);
+    if (target.series) return seriesPhoto(photo);
+    const r = detect(photo);
+    // vänta tills föregående sida är sparad
+    while (busy) await new Promise(r => setTimeout(r, 50));
+    say(""); openEditor(photo, r.quad, r.found);
+  } catch (e) { say("Bilden gick inte att öppna. Prova att fota igen eller välj en JPG-bild.", true); }
+};
+$("import").onclick = () => $("files").click();
+$("files").onchange = async ev => {
+  const files = [...ev.target.files].sort((a, b) => a.name.localeCompare(b.name, "sv", {numeric: true}));
+  ev.target.value = ""; if (!files.length || busy) return;
+  const order = $("order").value;
+  if (order !== "pairs" && files.length % 2) return say(`Du valde ${files.length} bilder. Det behövs lika många framsidor som baksidor, så välj ett jämnt antal.`, true);
+  busy = true; $("shoot").disabled = $("import").disabled = $("start").disabled = true;
+  const made = [], half = files.length / 2;
+  let card = null, missed = 0, failed = 0;
+  for (let i = 0; i < files.length; i++) {
+    say(`Beskär bild ${i+1} av ${files.length} …`);
+    await new Promise(r => setTimeout(r, 30));
+    let side = i % 2 ? "back" : "front";
+    if (order === "pairs") { if (i % 2 === 0) card = newCard(); }
+    else if (i < half) { side = "front"; card = made[i] = newCard(); card.id += i; }
+    else { side = "back"; card = made[order === "same" ? i - half : files.length - 1 - i]; }
+    try {
+      const photo = await readPhoto(files[i]), r = detect(photo);
+      if (!r.found) missed++;
+      card[side] = await makeSide(photo, r.quad);
+      if (!cards.includes(card)) { cards.push(card); cards.sort((a, b) => a.id - b.id); }
+      await save(card); render();
+    } catch (e) { failed++; }
+  }
+  busy = false; $("shoot").disabled = $("import").disabled = $("start").disabled = false;
+  say(`${files.length - failed} bilder importerade.` + (missed ? ` I ${missed} av dem hittades inte hörnen, tryck på bilden för att justera.` : " Tryck på en bild om beskärningen behöver justeras.") + (failed ? ` ${failed} gick inte att öppna.` : ""), failed > 0);
+};
+
+/* ---------- listan ---------- */
+let urls = [];
+function el(tag, props, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+function confirmButton(label, action) {
+  let armed = 0;
+  const b = el("button", {type: "button", textContent: label});
+  b.onclick = () => {
+    if (armed) { clearTimeout(armed); armed = 0; b.textContent = label; b.className = ""; action(); return; }
+    b.textContent = "Tryck igen för att ta bort"; b.className = "err";
+    armed = setTimeout(() => { armed = 0; b.textContent = label; b.className = ""; }, 4000);
+  };
+  return b;
+}
+async function adjust(card, side) {
+  if (busy) return;
+  try {
+    const img = await load(card[side].photo), c = canvas(img.naturalWidth, img.naturalHeight);
+    c.getContext("2d").drawImage(img, 0, 0);
+    target = {card, side}; openEditor(c, card[side].quad.map(p => [...p]), true);
+    if (side === "front" && !card.back) $("ok").textContent = "Använd och fota baksidan";
+  } catch (e) { say("Bilden kunde inte öppnas.", true); }
+}
+function render() {
+  urls.forEach(URL.revokeObjectURL); urls = [];
+  const done = cards.filter(c => c.front && c.back).length;
+  $("count").textContent = cards.length ? `Mina kort (${cards.length}, varav ${done} med båda sidor)` : "Mina kort";
+  const left = missingBacks().length;
+  $("backs").hidden = !left; $("backs").textContent = `Fota saknade baksidor (${left})`;
+  $("empty").hidden = cards.length > 0; $("export").hidden = !cards.length;
+  $("list").replaceChildren(...cards.map((card, i) => {
+    const sides = el("div", {className: "sides"}, ...["front", "back"].map(side => {
+      const b = el("button", {type: "button", className: "slot"});
+      if (card[side]) {
+        const u = URL.createObjectURL(card[side].image); urls.push(u);
+        b.append(el("img", {src: u, alt: ""}), el("span", {textContent: SIDE[side]}));
+        b.setAttribute("aria-label", `Justera ${SIDE[side].toLowerCase()} på kort ${i+1}`);
+        b.onclick = () => adjust(card, side);
+      } else { b.textContent = "Fota " + SIDE[side].toLowerCase(); b.onclick = () => shoot(card, side); }
+      return b;
+    }));
+    const field = (key, label, control) => {
+      control.id = key + card.id; control.value = card[key];
+      control.onchange = () => { card[key] = control.value; save(card); };
+      return el("label", {}, label, control);
+    };
+    const fields = el("div", {className: "fields"},
+      field("name", "Namn och nummer", el("input", {placeholder: "t.ex. Pikachu 25/102"})),
+      field("cond", "Skick", el("select", {}, ...CONDITIONS.map(c => el("option", {value: c, textContent: c || "Välj"})))),
+      field("price", "Pris (kr)", el("input", {inputMode: "numeric"})));
+    const actions = el("div", {className: "row"});
+    for (const side of ["front", "back"]) if (card[side])
+      actions.append(el("button", {type: "button", textContent: "Ta om " + SIDE[side].toLowerCase(), onclick: () => shoot(card, side)}));
+    if (card.front && card.back)
+      actions.append(el("button", {type: "button", textContent: "Spara som en bild", onclick: async () => offer(fileBase(card, i) + ".jpg", await combine(card))}));
+    actions.append(confirmButton("Ta bort kort", async () => { if (busy) return; cards.splice(cards.indexOf(card), 1); await remove(card.id); render(); }));
+    return el("li", {}, el("h2", {textContent: "Kort " + (i+1)}), sides, fields, actions);
+  }));
+}
+
+/* ---------- export ---------- */
+const fileBase = (card, i) => {
+  const name = card.name.toLowerCase().replace(/[åä]/g, "a").replace(/ö/g, "o").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50);
+  return String(i+1).padStart(3, "0") + (name ? "_" + name : "");
+};
+async function combine(card) {
+  const c = canvas(OUT_W * 2, OUT_H), g = c.getContext("2d");
+  g.drawImage(await load(card.front.image), 0, 0); g.drawImage(await load(card.back.image), OUT_W, 0);
+  return toBlob(c);
+}
+const downloads = window.claude?.use ? window.claude.use("downloads") : Promise.resolve(undefined);
+async function offer(filename, data) {
+  const d = await downloads;
+  if (d === undefined) {   // filen öppnad utanför Claude
+    const u = URL.createObjectURL(data); el("a", {href: u, download: filename}).click(); setTimeout(() => URL.revokeObjectURL(u), 10000); return;
+  }
+  if (!d) return say("Nedladdning går inte i den här vyn. Öppna sidan i en webbläsare.", true);
+  try { await d.save({filename, data}); say(filename + " sparad."); }
+  catch (e) {
+    say(e.code === "declined" ? "Nedladdningen avbröts." : e.code === "rate_limited" ? "En nedladdning väntar redan. Försök igen om en stund." : e.code === "too_large" ? "Filen är för stor. Ladda ner korten ett i taget." : "Nedladdningen misslyckades. Öppna sidan i en webbläsare och försök igen.", e.code !== "declined");
+  }
+}
+const csvCell = v => { let s = String(v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+/* Zip-filen förbereds i ett steg och sparas i nästa, så att sparandet sker direkt vid ett tryck. */
+let ready = null;
+function resetZip() { ready = null; $("zip").textContent = "Ladda ner alla (zip)"; }
+$("zip").onclick = async () => {
+  if (busy) return;
+  if (ready) return offer(ready.name, ready.blob);
+  busy = true; $("zip").disabled = true;
+  try {
+    const zip = new JSZip(), rows = [["Nr", "Namn", "Skick", "Pris (kr)", "Framsida", "Baksida"]];
+    for (let i = 0; i < cards.length; i++) {
+      say(`Packar kort ${i+1} av ${cards.length} …`);
+      const c = cards[i], base = fileBase(c, i), names = ["", ""];
+      ["front", "back"].forEach((s, k) => { if (c[s]) { names[k] = `${base}_${SIDE[s].toLowerCase()}.jpg`; zip.file(names[k], c[s].image); } });
+      if ($("combo").checked && c.front && c.back) zip.file(base + "_bada.jpg", await combine(c));
+      rows.push([i+1, c.name, c.cond, c.price, ...names]);
+    }
+    zip.file("kort.csv", "﻿" + rows.map(r => r.map(csvCell).join(";")).join("\r\n"));
+    const d = new Date(), pad = n => String(n).padStart(2, "0");
+    ready = {name: `pokemonkort_${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.zip`, blob: await zip.generateAsync({type: "blob"})};
+    $("zip").textContent = "Spara zip-filen"; say("Zip-filen är klar. Tryck på Spara zip-filen.");
+  } catch (e) { say("Zip-filen kunde inte skapas. Kontrollera anslutningen och ladda om sidan.", true); }
+  busy = false; $("zip").disabled = false;
+};
+$("list").addEventListener("change", resetZip); $("combo").onchange = resetZip;
+$("clear").replaceWith(Object.assign(confirmButton("Rensa alla kort", async () => {
+  if (busy) return;
+  for (const c of cards) await remove(c.id);
+  cards = []; render(); say("Alla kort är borttagna.");
+}), {id: "clear"}));
+const baseRender = render;
+render = () => { resetZip(); baseRender(); };
+
+openDb().then(render);
+</script>
+</body></html>
