@@ -59,8 +59,12 @@ input:not([type=file]):not([type=checkbox]),select{font:16px var(--body);width:1
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .tile{display:flex;flex-direction:column;gap:4px;align-items:center;padding:6px;min-height:0;font-size:12px;font-weight:500;text-align:center}
 .tile img{width:100%;aspect-ratio:63/88;object-fit:contain}
-.setrow img{width:84px;height:40px;object-fit:contain}
+.setrow img,.setrow .noimg{width:84px;height:40px;object-fit:contain;aspect-ratio:auto;flex:none}
+.noimg{display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:6px;color:var(--mute);font-size:12px;font-weight:500;padding:4px;text-align:center;overflow:hidden;background:var(--bg)}
+.tile .noimg{width:100%;aspect-ratio:63/88}
+.cand .noimg{width:44px;height:62px;flex:none}.chosen .noimg{width:60px;height:84px;flex:none}
 .bigcard{width:min(100%,280px);aspect-ratio:63/88;object-fit:contain;align-self:center}
+.noimg.bigcard{font-size:16px}
 .num{font-variant-numeric:tabular-nums}
 a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 #sview{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
@@ -658,7 +662,7 @@ function candInfo(c) {
   else lines.push(el("small", {textContent: "Inget Cardmarket-pris hittades"}));
   return lines;
 }
-const thumb = c => c.image ? [el("img", {src: c.image + "/low.webp", alt: "", loading: "lazy"})] : [];
+const thumb = c => [pic([c.image && c.image + "/low.webp"], "Bild saknas")];
 function idBox(card) {
   const box = el("div", {className: "idbox"}), m = card.match;
   if (card.idState === "working") { box.append(el("p", {textContent: card.idMsg || "Söker …", role: "status"})); return box; }
@@ -692,7 +696,26 @@ function idBox(card) {
 /* ---------- bibliotek ---------- */
 const memo = new Map();
 async function cached(url) { if (memo.has(url)) return memo.get(url); const j = await getJson(url); if (j) memo.set(url, j); return j; }
-const SERIES_ORDER = ["me", "sv", "swsh", "sm", "xy", "bw", "col", "hgss", "pl", "dp", "ex", "ecard", "neo", "gym", "base"];
+const delay = ms => new Promise(r => setTimeout(() => r(null), ms));
+/* En bild med reservkällor. Finns ingen bild alls visas en platshållare. */
+function pic(urls, ph, cls) {
+  const list = urls.filter(Boolean); let i = 0;
+  const holder = () => el("span", {className: "noimg " + (cls || ""), textContent: ph || "Bild saknas"});
+  if (!list.length) return holder();
+  const img = el("img", {alt: "", loading: "lazy", className: cls || ""});
+  img.onerror = () => { if (++i < list.length) img.src = list[i]; else img.replaceWith(holder()); };
+  img.src = list[0]; return img;
+}
+/* Reservkälla: pokemontcg.io har bilder på de flesta engelska set. */
+let ptP = null;
+const ptSets = () => ptP || (ptP = getJson("https://api.pokemontcg.io/v2/sets?select=id,name,images&pageSize=250", 8000).then(j => j?.data || []).catch(() => { ptP = null; return []; }));
+const norm = n => String(n || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+async function ptFind(nameEn) {
+  const list = await Promise.race([ptSets(), delay(3500)]);
+  return list && nameEn ? list.find(x => norm(x.name) === norm(nameEn)) || null : null;
+}
+const ptNum = id => /^\d+$/.test(String(id)) ? String(+id) : String(id);
+const cardUrls = (r, q) => [r.tcg && `${r.tcg}/${q}.webp`, r.en && `${r.en}/${q}.webp`, r.pt && `https://images.pokemontcg.io/${r.pt.pid}/${r.pt.num}${q === "high" ? "_hires" : ""}.png`, r.tcg && `${r.tcg}/${q === "high" ? "low" : "high"}.webp`];
 let libHist = [], libView = null, libTimer = 0;
 function openLib() { $("lib").hidden = false; document.body.style.overflow = "hidden"; libHist = []; libView = {t: "series"}; $("libsearch").value = ""; drawLib(); }
 function closeLib() { $("lib").hidden = true; document.body.style.overflow = ""; }
@@ -700,10 +723,14 @@ function goLib(v) { libHist.push(libView); libView = v; $("libsearch").value = "
 $("libopen").onclick = openLib; $("libclose").onclick = closeLib;
 $("libback").onclick = () => { libView = libHist.pop(); $("libsearch").value = ""; drawLib(); };
 $("libsearch").oninput = () => { clearTimeout(libTimer); libTimer = setTimeout(drawLib, 350); };
-const lowImg = c => c.image ? el("img", {src: c.image + "/low.webp", alt: "", loading: "lazy"}) : el("span", {textContent: "–"});
-function cardTile(c) {
-  const b = el("button", {type: "button", className: "tile"}, lowImg(c), el("span", {textContent: `${c.localId} ${c.name}`}));
-  b.onclick = () => goLib({t: "card", id: c.id}); return b;
+function cardTile(c, ref) {
+  ref = ref || {tcg: c.image || ""};
+  const b = el("button", {type: "button", className: "tile"}, pic(cardUrls(ref, "low"), c.localId), el("span", {textContent: `${c.localId} ${c.name}`}));
+  b.onclick = () => goLib({t: "card", id: c.id, ref}); return b;
+}
+function setLogo(x, e, pt) {
+  const u = o => o ? [o.logo && o.logo + ".webp", o.symbol && o.symbol + ".webp"] : [];
+  return pic([...u(x), ...u(e), pt?.images?.logo, pt?.images?.symbol], String(x.id).toUpperCase());
 }
 async function drawLib() {
   const v = libView, body = $("libbody"), lang = setting("lang", "en"), q = $("libsearch").value.trim(), ql = q.toLowerCase();
@@ -716,7 +743,12 @@ async function drawLib() {
       const d = await cached(`${API}${lang}/cards/${encodeURIComponent(v.id)}`); await sek();
       if (v !== libView) return;
       if (!d) throw new Error("saknas");
-      const c = toCand(d, lang), info = el("div", {className: "stack"}, ...candInfo(c));
+      const ref = v.ref || {tcg: ""}; let nameEn = d.set?.name || "";
+      ref.tcg = ref.tcg || d.image || "";
+      if (!ref.tcg && !ref.en && lang !== "en") { const e = await cached(`${API}en/cards/${encodeURIComponent(v.id)}`).catch(() => null); ref.en = e?.image || ""; nameEn = e?.set?.name || nameEn; }
+      if (!ref.tcg && !ref.en && !ref.pt) { const f = await ptFind(nameEn); if (f) ref.pt = {pid: f.id, num: ptNum(d.localId)}; }
+      if (v !== libView) return;
+      const c = toCand(d, lang), info = el("div", {}, ...candInfo(c));
       info.className = "chosen"; info.style.flexDirection = "column"; info.style.alignItems = "flex-start";
       const extra = c.cm ? [c.cm.low != null ? `Lägsta ${eur(c.cm.low)}` : "", c.cm.avg7 != null ? `snitt 7 dagar ${eur(c.cm.avg7)}` : "", c.cm.trendHolo != null ? `holo trend ${eur(c.cm.trendHolo)}` : ""].filter(Boolean).join(" · ") : "";
       const photoBtn = el("button", {type: "button", className: "primary", textContent: "Fota det här kortet", onclick: () => {
@@ -724,7 +756,7 @@ async function drawLib() {
         if (c.cm?.trend != null && rate) card.price = String(Math.round(c.cm.trend * rate));
         closeLib(); shoot(card, "front");
       }});
-      body.replaceChildren(el("img", {className: "bigcard", src: c.image ? c.image + "/high.webp" : "", alt: c.name}), info,
+      body.replaceChildren(pic(cardUrls(ref, "high"), `${c.name} ${c.localId}`, "bigcard"), info,
         ...(extra ? [el("p", {className: "mute num", textContent: extra + (c.cm.updated ? " · uppdaterad " + c.cm.updated : "")})] : []),
         el("p", {className: "mute", textContent: "Cardmarket-priset är marknadens genomsnitt. Ditt pris beror på kortets skick."}),
         photoBtn, el("div", {className: "row"}, ...cardLinks(c)));
@@ -735,7 +767,7 @@ async function drawLib() {
       const list = await getJson(`${API}${lang}/cards?name=${encodeURIComponent(q)}`);
       if (v !== libView || q !== $("libsearch").value.trim()) return;
       const found = Array.isArray(list) ? list : [];
-      body.replaceChildren(el("p", {className: "mute", textContent: found.length ? `${found.length} kort${found.length > 60 ? ", de första 60 visas" : ""}` : "Inga kort hittades."}), el("div", {className: "grid"}, ...found.slice(0, 60).map(cardTile)));
+      body.replaceChildren(el("p", {className: "mute", textContent: found.length ? `${found.length} kort${found.length > 60 ? ", de första 60 visas" : ""}` : "Inga kort hittades."}), el("div", {className: "grid"}, ...found.slice(0, 60).map(c => cardTile(c))));
       return;
     }
     if (v.t === "series") {
@@ -746,28 +778,42 @@ async function drawLib() {
       const rows = (Array.isArray(list) ? list : []).slice().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
       if (!rows.length) throw new Error("tom");
       body.replaceChildren(el("p", {className: "mute", textContent: "Välj en serie. Skriv ett kortnamn i sökrutan för att söka bland alla set."}),
-        ...rows.map(r => { const b = el("button", {type: "button", className: "cand setrow"}, ...(r.logo ? [el("img", {src: r.logo + ".webp", alt: "", loading: "lazy"})] : []), el("span", {}, el("b", {textContent: r.name}))); b.onclick = () => goLib({t: "sets", id: r.id, name: r.name}); return b; }));
+        ...rows.map(r => { const b = el("button", {type: "button", className: "cand setrow"}, setLogo(r), el("span", {}, el("b", {textContent: r.name}))); b.onclick = () => goLib({t: "sets", id: r.id, name: r.name}); return b; }));
     } else if (v.t === "sets") {
       $("libtitle").textContent = v.name;
       const d = await cached(`${API}${lang}/series/${encodeURIComponent(v.id)}`);
       if (v !== libView) return;
       const sets = (d?.sets || []).slice().reverse();
+      const en = lang !== "en" ? await cached(`${API}en/series/${encodeURIComponent(v.id)}`).catch(() => null) : d;
+      const enOf = new Map((en?.sets || []).map(x => [x.id, x]));
+      const lacking = sets.filter(x => !(x.logo || x.symbol || enOf.get(x.id)?.logo || enOf.get(x.id)?.symbol));
+      const pts = lacking.length ? await Promise.race([ptSets(), delay(3500)]) : null;
+      if (v !== libView) return;
       body.replaceChildren(el("p", {className: "mute", textContent: "Nyaste set först."}), ...sets.map(r => {
-        const n = r.cardCount?.official || r.cardCount?.total || 0;
-        const b = el("button", {type: "button", className: "cand setrow"}, ...(r.logo ? [el("img", {src: r.logo + ".webp", alt: "", loading: "lazy"})] : []), el("span", {}, el("b", {textContent: r.name}), el("small", {textContent: n ? n + " kort" : ""})));
+        const n = r.cardCount?.official || r.cardCount?.total || 0, e = enOf.get(r.id);
+        const pt = pts && !(r.logo || r.symbol || e?.logo || e?.symbol) ? pts.find(x => norm(x.name) === norm(e?.name || r.name)) : null;
+        const b = el("button", {type: "button", className: "cand setrow"}, setLogo(r, e, pt), el("span", {}, el("b", {textContent: r.name}), el("small", {textContent: n ? n + " kort" : ""})));
         b.onclick = () => goLib({t: "cards", id: r.id, name: r.name}); return b; }));
     } else if (v.t === "cards") {
       $("libtitle").textContent = v.name;
       const d = await cached(`${API}${lang}/sets/${encodeURIComponent(v.id)}`);
       if (v !== libView) return;
-      const all = d?.cards || [], shown = ql ? all.filter(c => c.name.toLowerCase().includes(ql) || String(c.localId).toLowerCase() === ql) : all;
-      body.replaceChildren(el("p", {className: "mute", textContent: `${shown.length} av ${all.length} kort`}), el("div", {className: "grid"}, ...shown.map(cardTile)));
+      const all = d?.cards || [];
+      const en = lang !== "en" && all.some(c => !c.image) ? await cached(`${API}en/sets/${encodeURIComponent(v.id)}`).catch(() => null) : null;
+      const enImg = new Map((en?.cards || []).map(c => [c.id, c.image]));
+      let pid = null;
+      if (all.some(c => !c.image && !enImg.get(c.id))) pid = (await ptFind(en?.name || d?.name))?.id || null;
+      if (v !== libView) return;
+      const shown = ql ? all.filter(c => c.name.toLowerCase().includes(ql) || String(c.localId).toLowerCase() === ql) : all;
+      body.replaceChildren(el("p", {className: "mute", textContent: `${shown.length} av ${all.length} kort`}),
+        el("div", {className: "grid"}, ...shown.map(c => cardTile(c, {tcg: c.image || "", en: enImg.get(c.id) || "", pt: pid ? {pid, num: ptNum(c.localId)} : null}))));
     }
   } catch (e) {
     if (v !== libView) return;
     body.replaceChildren(el("p", {className: "err", textContent: "Biblioteket kunde inte hämtas. Kontrollera internetanslutningen och försök igen."}), el("button", {type: "button", textContent: "Försök igen", onclick: drawLib}));
   }
 }
+const SERIES_ORDER = ["me", "sv", "swsh", "sm", "xy", "bw", "col", "hgss", "pl", "dp", "ex", "ecard", "neo", "gym", "base"];
 
 /* ---------- listan ---------- */
 let urls = [];
