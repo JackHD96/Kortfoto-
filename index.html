@@ -11,7 +11,7 @@
 :root[data-theme="dark"]{--bg:#10151d;--panel:#1a212d;--fg:#e8edf5;--mute:#9aa7ba;--line:#323d4e;--accent:#8aa6ff;--on:#0c1220;--bad:#ff8a80;--mat:#05070a;color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--body)}
-main{max-width:640px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+main{max-width:640px;margin:0 auto;padding-block:16px calc(96px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
 h1,h2{font-family:var(--disp);margin:0;line-height:1.05;text-wrap:balance}
 h1{font-size:40px}h2{font-size:26px}
 p{margin:0}.mute{color:var(--mute);font-size:14px}
@@ -23,7 +23,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visib
 .row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 130px}
 .stack{display:flex;flex-direction:column;gap:10px}
 .note{border-left:4px solid var(--foil);background:var(--panel);padding:10px 12px}
-#status{min-height:1.4em}
+#status{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:15;width:max-content;max-width:min(92vw,560px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px;box-shadow:0 4px 16px #0003}
+#status:empty{display:none}
 .err{color:var(--bad)}
 ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
 li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -35,8 +36,8 @@ li{background:var(--panel);border:1px solid var(--line);border-radius:12px;paddi
 @media (max-width:480px){.fields{grid-template-columns:1fr 1fr}.fields label:first-child{grid-column:1/-1}}
 label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute);min-width:0}
 input:not([type=file]):not([type=checkbox]),select{font:16px var(--body);width:100%;min-height:42px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
-#series,#live,#editor{position:fixed;inset:0;z-index:20;background:var(--mat);color:#fff;display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(16px,env(safe-area-inset-left,0px))}
-#series button:not(.primary),#live button:not(.primary),#editor button:not(.primary){background:#222b39;color:#fff;border-color:#47546a}
+#autocam,#series,#live,#editor{position:fixed;inset:0;z-index:20;background:var(--mat);color:#fff;display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(16px,env(safe-area-inset-left,0px))}
+#autocam button:not(.primary),#series button:not(.primary),#live button:not(.primary),#editor button:not(.primary){background:#222b39;color:#fff;border-color:#47546a}
 #stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 #view{touch-action:none;max-width:100%}
 #finder{flex:1;min-height:0;position:relative;overflow:hidden}
@@ -52,9 +53,8 @@ input:not([type=file]):not([type=checkbox]),select{font:16px var(--body);width:1
 .chosen{display:flex;gap:10px;align-items:center}
 .chosen>div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .chosen img{width:60px;height:84px;object-fit:contain;flex:none}
-#lib{position:fixed;inset:0;z-index:20;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(16px,env(safe-area-inset-left,0px))}
 .libbar{display:flex;gap:8px;align-items:center}.libbar h2{flex:1;font-size:24px;min-width:0}.libbar button{flex:none}
-#libbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#libbody{display:flex;flex-direction:column;gap:8px}
 #libbody>*{flex:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .tile{display:flex;flex-direction:column;gap:4px;align-items:center;padding:6px;min-height:0;font-size:12px;font-weight:500;text-align:center}
@@ -65,65 +65,150 @@ input:not([type=file]):not([type=checkbox]),select{font:16px var(--body);width:1
 .cand .noimg{width:44px;height:62px;flex:none}.chosen .noimg{width:60px;height:84px;flex:none}
 .bigcard{width:min(100%,280px);aspect-ratio:63/88;object-fit:contain;align-self:center}
 .noimg.bigcard{font-size:16px}
+.tile{position:relative}
+.badge{position:absolute;top:8px;right:8px;background:var(--accent);color:var(--on);font-size:12px;font-weight:600;border-radius:10px;padding:1px 7px}
+.qty{display:flex;align-items:center;justify-content:center;gap:12px}.qty button{min-width:52px}.qty .primary{flex:1}
+.grp{font-size:20px;margin-top:6px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.top .brand{max-width:640px;width:100%;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font:700 26px var(--disp);letter-spacing:.02em}
+.logo{width:17px;height:24px;border:2.5px solid var(--accent);border-radius:4px;background:var(--foil);transform:rotate(-8deg)}
+.hero{position:relative;overflow:hidden;background:var(--mat);color:#fff;border-radius:14px;padding:22px 18px}
+.hero h1{font-size:40px;color:#fff;margin:4px 0 8px}.hero p{color:#c9d3e3;font-size:15px}
+.hero .eyebrow{font:600 12px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--foil)}
+.deco{position:absolute;right:14px;top:14px;width:90px;height:100px;pointer-events:none}
+.deco i{position:absolute;width:46px;height:64px;border-radius:6px;border:2px solid #ffffff44}
+.deco i:nth-child(1){left:6px;top:8px;transform:rotate(-12deg);background:#ffffff10}
+.deco i:nth-child(2){left:34px;top:22px;transform:rotate(9deg);border-color:var(--foil);background:#f2c23022}
+@media (max-width:520px){.deco{display:none}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stats b{font:700 28px var(--disp);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.1}.stats span{font-size:12px;color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.go{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;min-height:78px;padding:12px}
+.go b{font:700 22px var(--disp)}.go span{font-weight:400;font-size:13px;color:var(--mute)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+summary{font-weight:600;cursor:pointer;min-height:36px;display:flex;align-items:center}
+details[open] summary{margin-bottom:6px}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 6px) max(8px,env(safe-area-inset-left,0px))}
+#tabs button{border:0;background:none;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--mute);border-radius:8px;padding:4px}
+#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabs button[aria-current=page]{color:var(--accent);font-weight:600}
+#tabs button[aria-current=page] svg{stroke-width:2.4}
+#afinder{flex:1;min-height:0;position:relative;overflow:hidden;border-radius:10px;background:#000}
+#avideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#aovl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#aflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#aflash.on{animation:flash .25s ease-out}
+@keyframes flash{from{opacity:.8}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){#aflash.on{animation:none}}
+#aexpect{position:absolute;left:8px;bottom:8px;width:84px;background:#000c;border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:2px;align-items:center;font-size:11px}
+#aexpect img{width:100%;aspect-ratio:63/88;object-fit:contain}
+#astate{font:700 24px var(--disp);text-align:center;min-height:1.3em}
+#anocam{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:16px;text-align:center;background:var(--mat)}
 .num{font-variant-numeric:tabular-nums}
 a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 #sview{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 #simg{width:100%;height:100%;object-fit:contain}
 #series>p{text-align:center}
-#series .row,#live .row,#editor .row{max-width:640px;width:100%;margin:0 auto}
-#series .row>*,#live .row>*,#editor .row>*{flex-basis:90px}
+#autocam .row,#series .row,#live .row,#editor .row{max-width:640px;width:100%;margin:0 auto}
+#autocam .row>*,#series .row>*,#live .row>*,#editor .row>*{flex-basis:90px}
 </style>
 
+<div id="shell">
+<header class="top"><div class="brand"><span class="logo" aria-hidden="true"></span>Kortfoto</div></header>
 <main>
-  <header class="stack">
-    <h1>Kortfoto</h1>
-    <p class="mute">Fota framsida och baksida, få raka och beskurna bilder med ordnade filnamn.</p>
-  </header>
-
-  <section class="stack">
-    <button class="primary big" id="start">Fota många kort i följd</button>
+  <section class="pane stack" id="p-home">
+    <div class="hero">
+      <div>
+        <p class="eyebrow">Pokémonkort till försäljning</p>
+        <h1>Fota, känn igen, sälj.</h1>
+        <p>Lägg korten på ett mörkt underlag. Appen fotar fram- och baksida, rätar upp bilderna och slår upp priset.</p>
+      </div>
+      <div class="deco" aria-hidden="true"><i></i><i></i></div>
+    </div>
+    <div class="stats">
+      <div><b id="st-cards">0</b><span>fotade kort</span></div>
+      <div><b id="st-owned">0</b><span>i samlingen</span></div>
+      <div><b id="st-value">–</b><span>samlingens värde</span></div>
+    </div>
+    <button class="primary big" id="autostart">Autofota kort</button>
+    <p class="mute">Lägg ett kort i rutan så tar appen bilden själv. Byt kort, så fortsätter den.</p>
     <button id="backs" hidden></button>
-    <button id="shoot">Fota ett kort</button>
-    <button id="import">Importera flera bilder</button>
-    <button id="libopen">Bibliotek: bläddra bland alla set</button>
-    <label>Ordning på importerade bilder
-      <select id="order">
-        <option value="pairs">Fram, bak, fram, bak</option>
-        <option value="same">Alla framsidor, sedan baksidorna i samma ordning</option>
-        <option value="reverse">Alla framsidor, sedan baksidorna i omvänd ordning</option>
-      </select>
-    </label>
-    <p class="mute">Lägg kortet på ett enfärgat underlag med tydlig kontrast, till exempel svart tyg. Använd jämnt ljus utan blixt.</p>
-    <label style="flex-direction:row;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="auto"> Känn igen korten och hämta pris automatiskt</label>
-    <label>Språk på korten
-      <select id="lang"><option value="en">Engelska</option><option value="de">Tyska</option><option value="fr">Franska</option><option value="es">Spanska</option><option value="it">Italienska</option><option value="pt">Portugisiska</option></select>
-    </label>
-    <p id="status" role="status"></p>
-    <input type="file" id="cam" accept="image/*" capture="environment" hidden>
-    <input type="file" id="files" accept="image/*" multiple hidden>
+    <div class="row"><button id="shoot">Fota ett kort</button><button id="start">Fota i följd (manuellt)</button><button id="import">Importera bilder</button></div>
+    <div class="tiles">
+      <button class="go" id="gocards"><b>Mina foton</b><span>Granska, justera, ladda ner</span></button>
+      <button class="go" id="libopen"><b>Bibliotek</b><span>Alla set med bilder och priser</span></button>
+      <button class="go" id="colopen"><b>Min samling</b><span id="colcount">Tom</span></button>
+    </div>
+    <details>
+      <summary>Inställningar</summary>
+      <div class="stack">
+        <label style="flex-direction:row;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="auto"> Känn igen korten och hämta pris automatiskt</label>
+        <label>Språk på korten
+          <select id="lang"><option value="en">Engelska</option><option value="de">Tyska</option><option value="fr">Franska</option><option value="es">Spanska</option><option value="it">Italienska</option><option value="pt">Portugisiska</option></select>
+        </label>
+        <label>Autofoto: hur länge kortet ska ligga still
+          <select id="still"><option value="3">Kort tid (snabbt)</option><option value="5">Normalt</option><option value="8">Lång tid (lugnt)</option></select>
+        </label>
+        <label>Ordning på importerade bilder
+          <select id="order">
+            <option value="pairs">Fram, bak, fram, bak</option>
+            <option value="same">Alla framsidor, sedan baksidorna i samma ordning</option>
+            <option value="reverse">Alla framsidor, sedan baksidorna i omvänd ordning</option>
+          </select>
+        </label>
+      </div>
+    </details>
+    <p class="note">Bäst resultat: ett enfärgat mörkt underlag, jämnt ljus utan blixt, och ett kort i taget med lite luft runt kanterna.</p>
   </section>
 
-  <section class="stack">
+  <section class="pane stack" id="p-cards" hidden>
     <h2 id="count">Mina kort</h2>
-    <p class="note" id="empty">Här visas dina kort med framsida och baksida. Tryck på Fota många kort i följd för att börja.</p>
+    <div class="row"><button class="primary" id="cardsauto">Autofota</button><button id="cardsshoot">Fota ett kort</button></div>
+    <p class="note" id="empty">Här visas dina kort med framsida och baksida. Tryck på Autofota för att börja.</p>
     <ul id="list"></ul>
+    <section class="stack" id="export" hidden>
+      <h2>Spara bilderna</h2>
+      <button class="primary" id="zip">Ladda ner alla (zip)</button>
+      <label style="flex-direction:row;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="combo"> Ta även med en bild per kort med båda sidorna bredvid varandra</label>
+      <p class="mute">Zip-filen innehåller bilderna och listan kort.csv med namn, skick och pris.</p>
+      <button id="clear">Rensa alla kort</button>
+    </section>
+    <p class="mute" id="storage">Korten sparas bara i den här webbläsaren på den här enheten. Ladda ner bilderna när du är klar, eftersom rensad webbdata tar bort dem.</p>
   </section>
 
-  <section class="stack" id="export" hidden>
-    <h2>Spara bilderna</h2>
-    <button class="primary" id="zip">Ladda ner alla (zip)</button>
-    <label style="flex-direction:row;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="combo"> Ta även med en bild per kort med båda sidorna bredvid varandra</label>
-    <p class="mute">Zip-filen innehåller bilderna och listan kort.csv med namn, skick och pris.</p>
-    <button id="clear">Rensa alla kort</button>
+  <section class="pane stack" id="p-lib" hidden>
+    <div class="libbar"><button id="libback" hidden>‹ Tillbaka</button><h2 id="libtitle">Bibliotek</h2></div>
+    <input id="libsearch" type="search" placeholder="Sök kort på namn" autocomplete="off">
+    <div id="libbody"></div>
   </section>
-
-  <p class="mute" id="storage">Korten sparas bara i den här webbläsaren på den här enheten. Ladda ner bilderna när du är klar, eftersom rensad webbdata tar bort dem.</p>
 </main>
+<nav id="tabs" aria-label="Huvudmeny">
+  <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg><span>Hem</span></button>
+  <button data-tab="cards"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/></svg><span>Foton</span></button>
+  <button data-tab="lib"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="7" height="9" rx="1"/><rect x="13" y="3" width="7" height="9" rx="1"/><rect x="4" y="14" width="7" height="7" rx="1"/><rect x="13" y="14" width="7" height="7" rx="1"/></svg><span>Bibliotek</span></button>
+  <button data-tab="col"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg><span>Samling</span></button>
+</nav>
+</div>
+<p id="status" role="status"></p>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="files" accept="image/*" multiple hidden>
+<input type="file" id="colfile" accept="application/json,.json" hidden>
 
-<div id="lib" hidden role="dialog" aria-modal="true" aria-labelledby="libtitle">
-  <div class="libbar"><button id="libback" hidden>‹ Tillbaka</button><h2 id="libtitle">Bibliotek</h2><button id="libclose">Stäng</button></div>
-  <input id="libsearch" type="search" placeholder="Sök kort på namn" autocomplete="off">
-  <div id="libbody"></div>
+<div id="autocam" hidden role="dialog" aria-modal="true" aria-labelledby="atitle">
+  <h2 id="atitle"></h2>
+  <p id="astate" role="status"></p>
+  <div id="afinder">
+    <video id="avideo" autoplay playsinline muted></video>
+    <canvas id="aovl"></canvas>
+    <div id="aflash"></div>
+    <div id="aexpect" hidden><img id="aexpimg" alt=""><span></span></div>
+    <div id="anocam" hidden><p id="anocamtext"></p><button class="primary" id="amanual">Fota manuellt i stället</button></div>
+  </div>
+  <div class="row"><button id="aredo">Ta om förra</button><button id="askip">Hoppa över</button><button id="aflip">Vänd ordningen</button><button id="acamswitch" hidden>Byt kamera</button></div>
+  <div class="row"><button id="aend">Avsluta</button><button id="aphase">Klar, fota baksidorna</button></div>
+  <div class="row"><button class="primary big" id="ashot">Ta bilden nu</button></div>
 </div>
 
 <div id="series" hidden role="dialog" aria-modal="true" aria-labelledby="stitle">
@@ -166,20 +251,26 @@ const $ = id => document.getElementById(id);
 const OUT_W = 1260, OUT_H = 1760, MARGIN = 40;   // 63×88 mm med lite underlag runt, så att kanterna syns
 const CONDITIONS = ["", "Mint", "Near Mint", "Excellent", "Good", "Light Played", "Played", "Poor"];
 const SIDE = {front: "Framsida", back: "Baksida"};
-let cards = [], db = null, edit = null, target = null, busy = false;
+let cards = [], db = null, edit = null, target = null, busy = false, owned = new Map();
 
-function say(text, bad) { $("status").textContent = text; $("status").className = bad ? "err" : ""; }
+let sayTimer = 0;
+function say(text, bad) { $("status").textContent = text; $("status").className = bad ? "err" : ""; clearTimeout(sayTimer); if (text) sayTimer = setTimeout(() => { $("status").textContent = ""; }, bad ? 12000 : 7000); }
 
 /* ---------- lagring ---------- */
 const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const store = mode => db.transaction("cards", mode).objectStore("cards");
 async function openDb() {
   try {
-    const r = indexedDB.open("kortfoto", 1);
-    r.onupgradeneeded = () => r.result.createObjectStore("cards", {keyPath: "id"});
+    const r = indexedDB.open("kortfoto", 2);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains("cards")) d.createObjectStore("cards", {keyPath: "id"});
+      if (!d.objectStoreNames.contains("owned")) d.createObjectStore("owned", {keyPath: "key"});
+    };
     db = await req(r);
     cards = (await req(store("readonly").getAll())).sort((a, b) => a.id - b.id);
     cards.forEach(c => { if (c.idState === "working") { c.idState = ""; c.idMsg = ""; } });
+    owned = new Map((await req(db.transaction("owned").objectStore("owned").getAll())).map(o => [o.key, o]));
   } catch (e) { db = null; memoryWarning(); }
 }
 function memoryWarning() {
@@ -461,6 +552,134 @@ $("sflip").onclick = () => { series.queue.reverse(); showSeries(); };
 $("sswitch").onclick = () => { series = {phase: "back", made: [], queue: [...series.made], last: null, note: ""}; showSeries(); };
 $("sdone").onclick = endSeries;
 
+/* ---------- autofoto ---------- */
+const AC = {phase: "front", made: [], queue: [], last: null, stream: null, ses: 0, timer: 0, busy: false, lastSig: null, prevSig: null, prevQuad: null, still: 0, changed: true, hold: 0, retake: null, deviceId: null, audio: null, small: canvas(320, 180), url: null};
+const acSig = canvas(24, 32);
+function sigOf() {
+  const g = acSig.getContext("2d", {willReadFrequently: true}); g.drawImage($("avideo"), 0, 0, 24, 32);
+  const d = g.getImageData(0, 0, 24, 32).data, o = new Uint8Array(768);
+  for (let i = 0; i < 768; i++) o[i] = (d[i*4] + d[i*4+1] + d[i*4+2]) / 3;
+  return o;
+}
+const sigDiff = (a, b) => { let t = 0; for (let i = 0; i < a.length; i++) t += Math.abs(a[i] - b[i]); return t / a.length; };
+const quadShift = (a, b) => Math.max(...a.map((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1])));
+function saneQuad(q, w, h) {   // kortet ska ligga helt inom bilden och se ut som ett kort
+  const m = .02;
+  if (q.some(p => p[0] < w * m || p[0] > w * (1 - m) || p[1] < h * m || p[1] > h * (1 - m))) return false;
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), x = (d(q[0], q[1]) + d(q[3], q[2])) / 2, y = (d(q[0], q[3]) + d(q[1], q[2])) / 2;
+  const area = Math.abs(q.reduce((t, p, i) => { const n = q[(i + 1) % 4]; return t + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2, r = Math.min(x, y) / Math.max(x, y);
+  return r > .55 && r < .9 && area > w * h * .1 && area < w * h * .9;
+}
+function acDraw(quad, color, w) {
+  const c = $("aovl"), box = $("afinder"), r = devicePixelRatio || 1, cw = box.clientWidth, ch = box.clientHeight, v = $("avideo");
+  if (c.width !== Math.round(cw * r) || c.height !== Math.round(ch * r)) { c.width = Math.round(cw * r); c.height = Math.round(ch * r); }
+  const g = c.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, cw, ch);
+  if (!quad || !v.videoWidth) return;
+  const sc = Math.min(cw / v.videoWidth, ch / v.videoHeight), ox = (cw - v.videoWidth * sc) / 2, oy = (ch - v.videoHeight * sc) / 2, k = v.videoWidth / w * sc;
+  g.beginPath(); quad.forEach((p, i) => { const X = p[0] * k + ox, Y = p[1] * k + oy; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath();
+  g.lineWidth = 4; g.strokeStyle = color; g.stroke(); g.fillStyle = color + "33"; g.fill();
+}
+function acFeedback() {
+  const f = $("aflash"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on");
+  try { navigator.vibrate?.(40); } catch (e) {}
+  try { const a = AC.audio; if (a) { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.value = .08; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .08); } } catch (e) {}
+}
+function acUI() {
+  const front = AC.phase === "front", cur = AC.queue[0];
+  $("atitle").textContent = front ? `Framsidor: ${AC.made.length} klara` : cur ? `Baksida för kort ${number(cur)} (${AC.queue.length} kvar)` : "Alla baksidor är klara";
+  const shown = front ? AC.last?.card.front : cur?.front;
+  if (AC.url) URL.revokeObjectURL(AC.url); AC.url = shown ? URL.createObjectURL(shown.image) : null;
+  $("aexpimg").src = AC.url || ""; $("aexpect").hidden = !shown; $("aexpect").querySelector("span").textContent = front ? "Senaste" : "Lägg denna";
+  $("aredo").hidden = !AC.last; $("askip").hidden = front || !cur; $("aflip").hidden = front || !!AC.last || AC.queue.length < 2;
+  $("aphase").hidden = !front || !AC.made.length; $("aend").textContent = !front && !cur ? "Klart" : "Avsluta";
+}
+function tick() {
+  const v = $("avideo");
+  if (!ACTIVE() || AC.busy || !AC.stream || v.readyState < 2 || !v.videoWidth) return;
+  const w = 320, h = Math.round(320 * v.videoHeight / v.videoWidth);
+  if (AC.small.width !== w || AC.small.height !== h) { AC.small.width = w; AC.small.height = h; }
+  AC.small.getContext("2d", {willReadFrequently: true}).drawImage(v, 0, 0, w, h);
+  const det = detect(AC.small), ok = det.found && saneQuad(det.quad, w, h), sig = sigOf();
+  const moved = AC.prevSig ? sigDiff(sig, AC.prevSig) : 99; AC.prevSig = sig;
+  const since = AC.lastSig ? sigDiff(sig, AC.lastSig) : 99;
+  if (AC.lastSig && since > 14) AC.changed = true;
+  const steady = ok && AC.prevQuad && quadShift(AC.prevQuad, det.quad) < w * .015 && moved < 4;
+  AC.prevQuad = ok ? det.quad : null; AC.still = steady ? AC.still + 1 : 0;
+  const need = +setting("still", 5), front = AC.phase === "front", done = !front && !AC.queue.length;
+  if (done) { $("astate").textContent = "Alla baksidor är klara"; acDraw(null); return; }
+  if (performance.now() < AC.hold) { acDraw(ok ? det.quad : null, "#3ddc84", w); return; }
+  if (!ok) { $("astate").textContent = AC.changed ? "Lägg kortet i rutan" : "Byt kort"; acDraw(null); return; }
+  if (!AC.changed) { $("astate").textContent = "Byt kort"; acDraw(det.quad, "#8a96a8", w); return; }
+  $("astate").textContent = AC.still >= need ? "Tar bilden …" : "Håll still …"; acDraw(det.quad, AC.still >= need - 1 ? "#3ddc84" : "#f2c230", w);
+  if (AC.still >= need && since > 10) acCapture();
+}
+async function acCapture() {
+  if (AC.busy) return;
+  const v = $("avideo"); if (!AC.stream || !v.videoWidth) return;
+  const tgt = AC.retake || (AC.phase === "front" ? {card: newCard(), side: "front", fresh: true} : AC.queue[0] ? {card: AC.queue[0], side: "back"} : null);
+  if (!tgt) return;
+  AC.busy = true; acFeedback();
+  const sc = Math.min(1, 2400 / Math.max(v.videoWidth, v.videoHeight)), photo = canvas(Math.round(v.videoWidth * sc), Math.round(v.videoHeight * sc));
+  photo.getContext("2d").drawImage(v, 0, 0, photo.width, photo.height);
+  const sig = sigOf(); let missed = false;
+  $("astate").textContent = "Beskär …"; acDraw(null);
+  try {
+    await new Promise(r => setTimeout(r, 30));
+    const r = detect(photo); missed = !r.found;
+    tgt.card[tgt.side] = await makeSide(photo, r.quad);
+    if (tgt.fresh) { cards.push(tgt.card); AC.made.push(tgt.card); }
+    if (!AC.retake && tgt.side === "back") AC.queue.shift();
+    if (tgt.side === "front") afterFront(tgt.card);
+    AC.last = {card: tgt.card, side: tgt.side}; AC.retake = null;
+    await save(tgt.card); render();
+    AC.lastSig = sig; AC.changed = false; AC.still = 0; AC.hold = performance.now() + 700;
+    $("astate").textContent = missed ? "Tagen. Hörnen hittades inte, justera dem i Foton." : "Tagen. Byt kort.";
+  } catch (e) { $("astate").textContent = "Bilden kunde inte sparas. Försök igen."; }
+  AC.busy = false; acUI();
+}
+const ACTIVE = () => !$("autocam").hidden;
+function acStopStream() { clearInterval(AC.timer); AC.timer = 0; if (AC.stream) AC.stream.getTracks().forEach(t => t.stop()); AC.stream = null; $("avideo").srcObject = null; }
+async function acStart() {
+  acStopStream(); const mine = ++AC.ses;
+  try {
+    const video = {width: {ideal: 3840}, height: {ideal: 2160}};
+    if (AC.deviceId) video.deviceId = {exact: AC.deviceId}; else video.facingMode = {ideal: "environment"};
+    const s = await navigator.mediaDevices.getUserMedia({video, audio: false});
+    if (mine !== AC.ses) return s.getTracks().forEach(t => t.stop());
+    AC.stream = s; $("avideo").srcObject = s; await $("avideo").play();
+    const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+    $("acamswitch").hidden = cams.length < 2;
+    $("acamswitch").onclick = () => { const now = AC.stream?.getVideoTracks()[0].getSettings().deviceId; AC.deviceId = cams[(cams.findIndex(d => d.deviceId === now) + 1) % cams.length].deviceId; acStart(); };
+    $("astate").textContent = "Lägg kortet i rutan";
+    AC.timer = setInterval(tick, 150);
+  } catch (e) {
+    if (mine !== AC.ses) return;
+    $("anocam").hidden = false;
+    $("anocamtext").textContent = e.name === "NotAllowedError" || e.name === "SecurityError" ? "Kameran är spärrad. Tillåt kameran i webbläsarens inställningar och ladda om sidan." : "Kameran kunde inte startas. Kontrollera att ingen annan app använder den.";
+  }
+}
+function closeAuto() { AC.ses++; acStopStream(); $("autocam").hidden = true; document.body.style.overflow = ""; AC.busy = false; showTab("cards"); render(); }
+async function openAuto(phase, list) {
+  if (busy || AC.busy) return;
+  if (!navigator.mediaDevices?.getUserMedia) return say("Kameran går inte att använda här. Öppna sidan i Safari eller Chrome på en https-adress.", true);
+  Object.assign(AC, {phase, made: [], queue: list || [], last: null, lastSig: null, prevSig: null, prevQuad: null, still: 0, changed: true, hold: 0, retake: null});
+  try { AC.audio = AC.audio || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  $("autocam").hidden = false; document.body.style.overflow = "hidden"; $("anocam").hidden = true; acUI();
+  await acStart();
+}
+$("autostart").onclick = () => openAuto("front");
+$("cardsauto").onclick = () => openAuto("front");
+$("cardsshoot").onclick = () => $("shoot").click();
+$("backs").onclick = () => openAuto("back", missingBacks());
+$("ashot").onclick = () => acCapture();
+$("aend").onclick = closeAuto;
+$("amanual").onclick = () => { const ph = AC.phase, q = AC.queue.slice(); closeAuto(); startSeries(ph, q); };
+$("aredo").onclick = () => { AC.retake = {card: AC.last.card, side: AC.last.side, retake: true}; AC.lastSig = null; AC.changed = true; AC.hold = performance.now() + 1500; $("astate").textContent = "Lägg kortet i rutan igen"; };
+$("askip").onclick = () => { AC.queue.shift(); AC.last = null; AC.changed = true; acUI(); };
+$("aflip").onclick = () => { AC.queue.reverse(); acUI(); };
+$("aphase").onclick = () => { AC.phase = "back"; AC.queue = [...AC.made]; AC.last = null; AC.changed = true; AC.hold = performance.now() + 800; acUI(); };
+document.addEventListener("visibilitychange", () => { if (document.hidden && ACTIVE()) closeAuto(); });
+
 /* ---------- fotografering och import ---------- */
 const newCard = () => ({id: Math.max(Date.now(), ...cards.map(c => c.id + 1)), name: "", cond: "", price: "", front: null, back: null});
 const number = card => { const i = cards.indexOf(card); return i < 0 ? cards.length + 1 : i + 1; };
@@ -513,9 +732,10 @@ const API = "https://api.tcgdex.net/v2/";
 const settings = (() => { try { return JSON.parse(localStorage.getItem("kortfoto-inst") || "{}"); } catch (e) { return {}; } })();
 const setting = (k, d) => settings[k] ?? d;
 const keepSettings = () => { try { localStorage.setItem("kortfoto-inst", JSON.stringify(settings)); } catch (e) {} };
-$("auto").checked = setting("auto", true); $("lang").value = setting("lang", "en");
+$("auto").checked = setting("auto", true); $("lang").value = setting("lang", "en"); $("still").value = String(setting("still", 5));
 $("auto").onchange = () => { settings.auto = $("auto").checked; keepSettings(); };
 $("lang").onchange = () => { settings.lang = $("lang").value; keepSettings(); };
+$("still").onchange = () => { settings.still = +$("still").value; keepSettings(); };
 
 async function getJson(url, ms = 12000) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
@@ -607,7 +827,7 @@ async function lookup(card, term, num, total) {
   if (num) list = list.filter(c => parseInt(c.localId, 10) === num);
   const found = (await Promise.all(list.slice(0, 12).map(c => getJson(`${API}${lang}/cards/${encodeURIComponent(c.id)}`).catch(() => null)))).filter(Boolean).map(d => {
     const m = d.pricing?.cardmarket;
-    return {id: d.id, lang, name: d.name, localId: d.localId, set: d.set?.name || "", official: d.set?.cardCount?.official || 0, image: d.image || "", rarity: d.rarity || "",
+    return {id: d.id, lang, setId: d.set?.id || "", name: d.name, localId: d.localId, set: d.set?.name || "", official: d.set?.cardCount?.official || 0, image: d.image || "", rarity: d.rarity || "",
       cm: m ? {trend: m.trend ?? null, avg: m.avg ?? null, low: m.low ?? null, avg7: m.avg7 ?? null, trendHolo: m["trend-holo"] ?? null, updated: (m.updated || "").slice(0, 10)} : null};
   });
   const exact = total ? found.filter(c => c.official === total) : [];
@@ -620,7 +840,7 @@ async function lookup(card, term, num, total) {
 }
 function toCand(d, lang) {
   const m = d.pricing?.cardmarket;
-  return {id: d.id, lang, name: d.name, localId: d.localId, set: d.set?.name || "", official: d.set?.cardCount?.official || 0, image: d.image || "", rarity: d.rarity || "",
+  return {id: d.id, lang, setId: d.set?.id || "", name: d.name, localId: d.localId, set: d.set?.name || "", official: d.set?.cardCount?.official || 0, image: d.image || "", rarity: d.rarity || "",
     cm: m ? {trend: m.trend ?? null, avg: m.avg ?? null, low: m.low ?? null, avg7: m.avg7 ?? null, trendHolo: m["trend-holo"] ?? null, updated: (m.updated || "").slice(0, 10)} : null};
 }
 function choose(card, c) {
@@ -629,6 +849,7 @@ function choose(card, c) {
   card.idMsg = ""; save(card); resetZip();
 }
 async function identify(card) {
+  while (!$("autocam").hidden) await new Promise(r => setTimeout(r, 400));
   return run(card, async () => {
     if (!tess) setId(card, "working", "Hämtar textavläsningen. Första gången tar det en stund …");
     const w = await ocr();
@@ -678,6 +899,8 @@ function idBox(card) {
       }}));
     }
     box.append(el("p", {className: "mute", textContent: "Cardmarket-priset är marknadens genomsnitt. Ditt pris beror på kortets skick."}));
+    const have = owned.get(m.id)?.qty || 0;
+    box.append(el("button", {type: "button", textContent: have ? `I samlingen (${have}). Lägg till ett till` : "Lägg i samlingen", onclick: async () => { await setQty(m, have + 1); refreshId(card); }}));
     box.append(el("div", {className: "row"}, ...cardLinks(m)));
     if (card.cands?.length > 1) box.append(el("button", {type: "button", textContent: "Fel kort? Välj ett annat", onclick: () => { card.match = null; refreshId(card); }}));
   } else if (card.cands?.length) {
@@ -692,6 +915,82 @@ function idBox(card) {
   box.append(row);
   return box;
 }
+
+/* ---------- flikar ---------- */
+const PANES = {home: "p-home", cards: "p-cards", lib: "p-lib"};
+function showTab(name) {
+  const pane = name === "col" ? "lib" : name;
+  for (const [k, id] of Object.entries(PANES)) $(id).hidden = k !== pane;
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === name ? "page" : "false"));
+  scrollTo(0, 0);
+}
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  const t = b.dataset.tab;
+  if (t === "lib") openLib(); else if (t === "col") openLib({t: "owned"}); else showTab(t);
+});
+$("gocards").onclick = () => showTab("cards");
+
+/* ---------- samling ---------- */
+const putOwned = async o => { if (db) try { await req(db.transaction("owned", "readwrite").objectStore("owned").put(o)); } catch (e) { memoryWarning(); } };
+function updColl() { const n = [...owned.values()].reduce((a, o) => a + o.qty, 0); $("colcount").textContent = n ? `${n} kort · ${owned.size} olika` : "Tom"; updHome(); }
+function updHome() {
+  const all = [...owned.values()], n = all.reduce((a, o) => a + o.qty, 0), v = all.reduce((a, o) => a + (o.trend || 0) * o.qty, 0);
+  $("st-cards").textContent = cards.length; $("st-owned").textContent = n;
+  $("st-value").textContent = !n ? "–" : rate ? Math.round(v * rate).toLocaleString("sv-SE") + " kr" : eur(v);
+}
+async function setQty(c, qty) {
+  const old = owned.get(c.id);
+  if (qty <= 0) {
+    owned.delete(c.id);
+    if (db) try { await req(db.transaction("owned", "readwrite").objectStore("owned").delete(c.id)); } catch (e) { memoryWarning(); }
+  } else {
+    const o = {key: c.id, id: c.id, lang: c.lang || setting("lang", "en"), name: c.name, localId: String(c.localId), official: c.official || 0, set: c.set || old?.set || "", setId: c.setId || old?.setId || "",
+      image: c.image || old?.image || "", rarity: c.rarity || old?.rarity || "", qty: Math.min(999, qty), trend: c.cm?.trend ?? old?.trend ?? null, updated: c.cm?.updated || old?.updated || "", added: old?.added || Date.now()};
+    owned.set(c.id, o); await putOwned(o);
+  }
+  updColl();
+}
+function qtyBox(c) {
+  const box = el("div", {className: "qty"});
+  const draw = () => {
+    const q = owned.get(c.id)?.qty || 0, change = n => async () => { await setQty(c, q + n); draw(); };
+    box.replaceChildren(...(q
+      ? [el("button", {type: "button", textContent: "−", title: "Ta bort ett", onclick: change(-1)}), el("b", {textContent: `${q} i samlingen`}), el("button", {type: "button", textContent: "+", title: "Lägg till ett", onclick: change(1)})]
+      : [el("button", {type: "button", className: "primary", textContent: "Lägg till i samlingen", onclick: change(1)})]));
+  };
+  draw(); return box;
+}
+async function refreshPrices(btn) {
+  const list = [...owned.values()]; let done = 0;
+  btn.disabled = true;
+  const worker = async () => {
+    while (list.length) {
+      const o = list.pop();
+      try {
+        const d = await getJson(`${API}${o.lang}/cards/${encodeURIComponent(o.id)}`);
+        if (d) { const c = toCand(d, o.lang); Object.assign(o, {trend: c.cm?.trend ?? null, updated: c.cm?.updated || "", image: c.image || o.image, rarity: c.rarity || o.rarity, official: c.official || o.official, set: c.set || o.set, setId: c.setId || o.setId}); await putOwned(o); }
+      } catch (e) {}
+      btn.textContent = `Uppdaterar … ${++done} av ${owned.size}`;
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  libMsg = "Priserna är uppdaterade."; drawLib();
+}
+$("colfile").onchange = async ev => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  try {
+    const arr = JSON.parse(await f.text()); if (!Array.isArray(arr)) throw new Error("format");
+    let n = 0;
+    for (const x of arr) {
+      if (!x || typeof x.id !== "string" || !(x.qty > 0)) continue;
+      const o = {key: x.id, id: x.id, lang: String(x.lang || "en"), name: String(x.name || ""), localId: String(x.localId || ""), official: +x.official || 0, set: String(x.set || ""), setId: String(x.setId || ""),
+        image: /^https:\/\//.test(x.image) ? x.image : "", rarity: String(x.rarity || ""), qty: Math.min(999, Math.floor(+x.qty)), trend: typeof x.trend === "number" ? x.trend : null, updated: String(x.updated || ""), added: +x.added || Date.now()};
+      owned.set(o.key, o); await putOwned(o); n++;
+    }
+    updColl(); libMsg = `${n} kort lästes in.`;
+  } catch (e) { libMsg = "Filen kunde inte läsas som en samlingsfil."; }
+  drawLib();
+};
 
 /* ---------- bibliotek ---------- */
 const memo = new Map();
@@ -716,17 +1015,23 @@ async function ptFind(nameEn) {
 }
 const ptNum = id => /^\d+$/.test(String(id)) ? String(+id) : String(id);
 const cardUrls = (r, q) => [r.tcg && `${r.tcg}/${q}.webp`, r.en && `${r.en}/${q}.webp`, r.pt && `https://images.pokemontcg.io/${r.pt.pid}/${r.pt.num}${q === "high" ? "_hires" : ""}.png`, r.tcg && `${r.tcg}/${q === "high" ? "low" : "high"}.webp`];
-let libHist = [], libView = null, libTimer = 0;
-function openLib() { $("lib").hidden = false; document.body.style.overflow = "hidden"; libHist = []; libView = {t: "series"}; $("libsearch").value = ""; drawLib(); }
-function closeLib() { $("lib").hidden = true; document.body.style.overflow = ""; }
+let libHist = [], libView = null, libTimer = 0, libMsg = "", libCount = () => {};
+function openLib(view) { libHist = []; libView = view || {t: "series"}; $("libsearch").value = ""; showTab(libView.t === "owned" ? "col" : "lib"); drawLib(); }
+function closeLib() { showTab("cards"); }
 function goLib(v) { libHist.push(libView); libView = v; $("libsearch").value = ""; drawLib(); }
-$("libopen").onclick = openLib; $("libclose").onclick = closeLib;
+$("libopen").onclick = () => openLib(); $("colopen").onclick = () => openLib({t: "owned"});
 $("libback").onclick = () => { libView = libHist.pop(); $("libsearch").value = ""; drawLib(); };
 $("libsearch").oninput = () => { clearTimeout(libTimer); libTimer = setTimeout(drawLib, 350); };
-function cardTile(c, ref) {
+function cardTile(c, ref, mark) {
   ref = ref || {tcg: c.image || ""};
-  const b = el("button", {type: "button", className: "tile"}, pic(cardUrls(ref, "low"), c.localId), el("span", {textContent: `${c.localId} ${c.name}`}));
-  b.onclick = () => goLib({t: "card", id: c.id, ref}); return b;
+  const tag = el("span", {className: "badge"});
+  const b = el("button", {type: "button", className: "tile"}, pic(cardUrls(ref, "low"), c.localId), el("span", {textContent: `${c.localId} ${c.name}`}), tag);
+  const show = () => { const o = owned.get(c.id); tag.hidden = !o; tag.textContent = o ? "✓" + (o.qty > 1 ? " ×" + o.qty : "") : ""; };
+  show();
+  b.onclick = mark
+    ? async () => { await setQty({id: c.id, lang: setting("lang", "en"), name: c.name, localId: c.localId, official: mark.official, set: mark.set, setId: mark.setId, image: c.image || ""}, owned.has(c.id) ? 0 : 1); show(); libCount(); }
+    : () => goLib({t: "card", id: c.id, ref});
+  return b;
 }
 function setLogo(x, e, pt) {
   const u = o => o ? [o.logo && o.logo + ".webp", o.symbol && o.symbol + ".webp"] : [];
@@ -748,7 +1053,9 @@ async function drawLib() {
       if (!ref.tcg && !ref.en && lang !== "en") { const e = await cached(`${API}en/cards/${encodeURIComponent(v.id)}`).catch(() => null); ref.en = e?.image || ""; nameEn = e?.set?.name || nameEn; }
       if (!ref.tcg && !ref.en && !ref.pt) { const f = await ptFind(nameEn); if (f) ref.pt = {pid: f.id, num: ptNum(d.localId)}; }
       if (v !== libView) return;
-      const c = toCand(d, lang), info = el("div", {}, ...candInfo(c));
+      const c = toCand(d, lang);
+      const own = owned.get(c.id); if (own && c.cm?.trend != null) { own.trend = c.cm.trend; own.updated = c.cm.updated; putOwned(own); }
+      const info = el("div", {}, ...candInfo(c));
       info.className = "chosen"; info.style.flexDirection = "column"; info.style.alignItems = "flex-start";
       const extra = c.cm ? [c.cm.low != null ? `Lägsta ${eur(c.cm.low)}` : "", c.cm.avg7 != null ? `snitt 7 dagar ${eur(c.cm.avg7)}` : "", c.cm.trendHolo != null ? `holo trend ${eur(c.cm.trendHolo)}` : ""].filter(Boolean).join(" · ") : "";
       const photoBtn = el("button", {type: "button", className: "primary", textContent: "Fota det här kortet", onclick: () => {
@@ -759,7 +1066,31 @@ async function drawLib() {
       body.replaceChildren(pic(cardUrls(ref, "high"), `${c.name} ${c.localId}`, "bigcard"), info,
         ...(extra ? [el("p", {className: "mute num", textContent: extra + (c.cm.updated ? " · uppdaterad " + c.cm.updated : "")})] : []),
         el("p", {className: "mute", textContent: "Cardmarket-priset är marknadens genomsnitt. Ditt pris beror på kortets skick."}),
-        photoBtn, el("div", {className: "row"}, ...cardLinks(c)));
+        qtyBox(c), photoBtn, el("div", {className: "row"}, ...cardLinks(c)));
+      return;
+    }
+    if (v.t === "owned") {
+      $("libtitle").textContent = "Min samling"; await sek();
+      if (v !== libView) return;
+      const everything = [...owned.values()], total = everything.reduce((a, o) => a + o.qty, 0), value = everything.reduce((a, o) => a + (o.trend || 0) * o.qty, 0), nop = everything.filter(o => o.trend == null).length;
+      const list = everything.filter(o => !ql || o.name.toLowerCase().includes(ql) || o.set.toLowerCase().includes(ql));
+      const date = new Date().toISOString().slice(0, 10), sorted = list.slice().sort((a, b) => a.set.localeCompare(b.set) || (parseInt(a.localId, 10) || 0) - (parseInt(b.localId, 10) || 0));
+      const upd = el("button", {type: "button", textContent: "Uppdatera priser", onclick: ev => refreshPrices(ev.currentTarget)});
+      const csv = el("button", {type: "button", textContent: "Spara som lista (CSV)", onclick: () => {
+        const rows = [["Antal", "Namn", "Nummer", "Set", "Raritet", "Cardmarket trend (EUR)", "Värde (EUR)"], ...sorted.map(o => [o.qty, o.name, o.localId + (o.official ? "/" + o.official : ""), o.set, o.rarity, o.trend != null ? String(o.trend).replace(".", ",") : "", o.trend != null ? String(+(o.trend * o.qty).toFixed(2)).replace(".", ",") : ""])];
+        offer(`samling_${date}.csv`, new Blob(["﻿" + rows.map(r => r.map(csvCell).join(";")).join("\r\n")], {type: "text/csv"}));
+      }});
+      const bak = el("button", {type: "button", textContent: "Säkerhetskopia (JSON)", onclick: () => offer(`kortfoto-samling_${date}.json`, new Blob([JSON.stringify(everything)], {type: "application/json"}))});
+      const imp = el("button", {type: "button", textContent: "Läs in säkerhetskopia", onclick: () => $("colfile").click()});
+      const groups = new Map(); sorted.forEach(o => { const k = o.set || "Okänt set"; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); });
+      const msg = libMsg; libMsg = "";
+      body.replaceChildren(
+        ...(msg ? [el("p", {className: "note", textContent: msg})] : []),
+        el("p", {className: "num", textContent: total ? `${total} kort (${everything.length} olika). Värde ca ${eur(value)}${kr(value)}.` : "Samlingen är tom. Öppna ett kort i biblioteket och lägg till det, eller tryck på Markera kort jag äger i ett set."}),
+        ...(nop && total ? [el("p", {className: "mute", textContent: `${nop} kort saknar pris. Tryck på Uppdatera priser. Värdet är Cardmarkets trendpris vid senaste uppdatering.`})] : []),
+        ...(total ? [el("div", {className: "row"}, upd, csv)] : []), el("div", {className: "row"}, ...(total ? [bak] : []), imp),
+        el("p", {className: "mute", textContent: "Samlingen sparas bara i den här webbläsaren. Ta en säkerhetskopia ibland."}),
+        ...[...groups].flatMap(([name, items]) => [el("h2", {className: "grp", textContent: `${name} · ${items.reduce((a, o) => a + o.qty, 0)} kort`}), el("div", {className: "grid"}, ...items.map(o => cardTile(o)))]));
       return;
     }
     if (q && v.t !== "cards") {   // global namnsökning
@@ -790,9 +1121,9 @@ async function drawLib() {
       const pts = lacking.length ? await Promise.race([ptSets(), delay(3500)]) : null;
       if (v !== libView) return;
       body.replaceChildren(el("p", {className: "mute", textContent: "Nyaste set först."}), ...sets.map(r => {
-        const n = r.cardCount?.official || r.cardCount?.total || 0, e = enOf.get(r.id);
+        const n = r.cardCount?.official || r.cardCount?.total || 0, e = enOf.get(r.id), k = [...owned.values()].filter(o => o.setId === r.id).length;
         const pt = pts && !(r.logo || r.symbol || e?.logo || e?.symbol) ? pts.find(x => norm(x.name) === norm(e?.name || r.name)) : null;
-        const b = el("button", {type: "button", className: "cand setrow"}, setLogo(r, e, pt), el("span", {}, el("b", {textContent: r.name}), el("small", {textContent: n ? n + " kort" : ""})));
+        const b = el("button", {type: "button", className: "cand setrow"}, setLogo(r, e, pt), el("span", {}, el("b", {textContent: r.name}), el("small", {textContent: (n ? n + " kort" : "") + (k ? ` · ${k} ägda` : "")})));
         b.onclick = () => goLib({t: "cards", id: r.id, name: r.name}); return b; }));
     } else if (v.t === "cards") {
       $("libtitle").textContent = v.name;
@@ -804,9 +1135,14 @@ async function drawLib() {
       let pid = null;
       if (all.some(c => !c.image && !enImg.get(c.id))) pid = (await ptFind(en?.name || d?.name))?.id || null;
       if (v !== libView) return;
+      const mark = v.mark ? {set: d?.name || v.name, setId: v.id, official: d?.cardCount?.official || 0} : null;
       const shown = ql ? all.filter(c => c.name.toLowerCase().includes(ql) || String(c.localId).toLowerCase() === ql) : all;
-      body.replaceChildren(el("p", {className: "mute", textContent: `${shown.length} av ${all.length} kort`}),
-        el("div", {className: "grid"}, ...shown.map(c => cardTile(c, {tcg: c.image || "", en: enImg.get(c.id) || "", pt: pid ? {pid, num: ptNum(c.localId)} : null}))));
+      const line = el("p", {className: "mute"});
+      libCount = () => { line.textContent = `${shown.length} av ${all.length} kort · ${all.filter(c => owned.has(c.id)).length} ägda`; }; libCount();
+      body.replaceChildren(
+        el("button", {type: "button", className: v.mark ? "primary" : "", textContent: v.mark ? "Klar med markering" : "Markera kort jag äger", onclick: () => { v.mark = !v.mark; drawLib(); }}),
+        ...(v.mark ? [el("p", {className: "mute", textContent: "Tryck på varje kort du äger. Tryck igen för att ta bort det. Priser hämtas när du trycker på Uppdatera priser i Min samling."})] : []), line,
+        el("div", {className: "grid"}, ...shown.map(c => cardTile(c, {tcg: c.image || "", en: enImg.get(c.id) || "", pt: pid ? {pid, num: ptNum(c.localId)} : null}, mark))));
     }
   } catch (e) {
     if (v !== libView) return;
@@ -928,8 +1264,9 @@ $("clear").replaceWith(Object.assign(confirmButton("Rensa alla kort", async () =
   cards = []; render(); say("Alla kort är borttagna.");
 }), {id: "clear"}));
 const baseRender = render;
-render = () => { resetZip(); baseRender(); };
+render = () => { resetZip(); baseRender(); updHome(); };
 
-openDb().then(render);
+openDb().then(() => { render(); updColl(); });
+showTab("home"); sek().then(updHome);
 </script>
 </body></html>
