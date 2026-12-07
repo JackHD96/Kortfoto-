@@ -1,0 +1,58 @@
+name: Bygg APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Skapa Android-projekt av appen
+        run: |
+          mkdir -p app/www
+          cd app
+          npm init -y
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          cp ../index.html ../sw.js ../manifest.webmanifest ../icon-192.png ../icon-512.png www/
+          npx cap init Kortfoto se.kortfoto.app --web-dir=www
+          npx cap add android
+          # Tillstånd för kameran
+          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application#' android/app/src/main/AndroidManifest.xml
+          # Appens egen ikon i stället för standardikonen
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for d in android/app/src/main/res/mipmap-*; do
+            cp ../icon-192.png "$d/ic_launcher.png"
+            cp ../icon-192.png "$d/ic_launcher_round.png"
+          done
+
+      - name: Bygg APK
+        working-directory: app/android
+        run: ./gradlew assembleDebug
+
+      - name: Spara APK som nedladdning
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kortfoto-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Lägg APK under Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk Kortfoto.apk
+          gh release delete apk-senaste --yes --cleanup-tag || true
+          gh release create apk-senaste Kortfoto.apk --title "Kortfoto (Android)" --notes "Ladda ner Kortfoto.apk och öppna den på telefonen."
