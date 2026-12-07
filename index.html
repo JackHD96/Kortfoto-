@@ -64,6 +64,7 @@ input:not([type=file]):not([type=checkbox]),select{font:16px var(--body);width:1
 .stepper button{min-height:40px;padding:0;font-size:22px;line-height:1}
 .stepper b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
 .obar{display:flex;align-items:center;gap:10px}.obar h2{flex:1;min-width:0;font-size:22px}.obar button{flex:none;min-height:40px;padding:4px 14px}
+textarea.ad{font:15px/1.4 var(--body);width:100%;min-height:150px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
 .tile{display:flex;flex-direction:column;gap:4px;align-items:center;padding:6px;min-height:0;font-size:12px;font-weight:500;text-align:center}
 .tile img{width:100%;aspect-ratio:63/88;object-fit:contain}
 .setrow img,.setrow .noimg{width:84px;height:40px;object-fit:contain;aspect-ratio:auto;flex:none}
@@ -1335,6 +1336,65 @@ const syncOnline = () => { $("offbadge").hidden = navigator.onLine; };
 addEventListener("online", syncOnline); addEventListener("offline", syncOnline); syncOnline();
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
+/* ---------- annons, skick och prisförslag ---------- */
+const GRADE = [["Hörn", ["Skarpa", "Lätt slitna", "Tydligt slitna", "Skadade"]], ["Kanter", ["Rena", "Lite vitt", "Mycket vitt", "Skadade"]], ["Yta", ["Felfri", "Lätta repor", "Tydliga repor", "Veck eller skada"]], ["Centrering", ["Bra", "Något sned", "Tydligt sned", "Mycket sned"]]];
+const MULT = {"Mint": 1.1, "Near Mint": 1, "Excellent": .85, "Good": .7, "Light Played": .6, "Played": .45, "Poor": .25};
+function suggestCond(v) {
+  const w = Math.max(v[0], v[1], v[2]);
+  if (v[0] + v[1] + v[2] >= 8) return "Poor";
+  if (w === 0) return v[3] === 0 ? "Mint" : "Near Mint";
+  return ["Near Mint", "Excellent", "Good", "Played"][w];
+}
+function adText(card) {
+  const m = card.match, name = m ? `${m.name} ${m.localId}${m.official ? "/" + m.official : ""}` : (card.name || "Pokémonkort");
+  const title = ["Pokémon", name, m?.set, card.cond].filter(Boolean).join(" ");
+  const lines = [title, "", `Kort: ${name}`];
+  if (m?.set) lines.push(`Set: ${m.set}`);
+  if (m?.rarity) lines.push(`Raritet: ${m.rarity}`);
+  if (m?.lang) lines.push(`Språk: ${LANGN[m.lang] || m.lang}`);
+  if (card.cond) lines.push(`Skick: ${card.cond}`);
+  if (card.price) lines.push(`Pris: ${card.price} kr`);
+  lines.push("", "Fram- och baksida visas på bilderna.");
+  return lines.join("\n");
+}
+function adBox(card) {
+  const box = el("details", {}, el("summary", {textContent: "Annons och skick"})), inner = el("div", {className: "stack"}), vals = [0, 0, 0, 0], res = el("p", {className: "mute", textContent: "Välj det som stämmer så föreslår appen ett skick."});
+  const sels = GRADE.map(([lab, opts], k) => {
+    const sel = el("select", {}, ...opts.map((o, i) => el("option", {value: i, textContent: o})));
+    sel.onchange = () => {
+      vals[k] = +sel.value; const c = suggestCond(vals); card.cond = c; res.textContent = `Skick satt till ${c}. Ändra det i fältet Skick om du vill.`;
+      const f = document.getElementById("cond" + card.id); if (f) f.value = c; save(card); resetZip();
+    };
+    return el("label", {}, lab, sel);
+  });
+  const price = el("button", {type: "button", textContent: "Föreslå pris för valt skick", onclick: () => {
+    const t = card.match?.cm?.trend;
+    if (t == null || !rate) return say("Känn igen kortet först, så finns ett Cardmarket-pris att utgå från.", true);
+    const c = card.cond || "Near Mint", p = Math.max(1, Math.round(t * rate * (MULT[c] || 1)));
+    card.price = String(p); const f = document.getElementById("price" + card.id); if (f) f.value = card.price; save(card); resetZip();
+    say(`Prisförslag ${p} kr för ${c}. Det är trendpriset gånger en tumregel, så justera efter vad liknande kort går för.`);
+  }});
+  const ta = el("textarea", {className: "ad", readOnly: true, placeholder: "Annonstexten visas här"});
+  const make = el("button", {type: "button", className: "primary", textContent: "Skapa annonstext", onclick: () => { ta.value = adText(card); }});
+  const copy = el("button", {type: "button", textContent: "Kopiera", onclick: async () => {
+    if (!ta.value) ta.value = adText(card);
+    try { await navigator.clipboard.writeText(ta.value); say("Annonstexten är kopierad."); } catch (e) { ta.select(); say("Markerade texten. Kopiera den själv.", false); }
+  }});
+  inner.append(...sels, res, price, make, ta, copy); box.append(inner); return box;
+}
+/* ---------- mobilens bakåtknapp ---------- */
+function backStep() {
+  if (!$("editor").hidden) { $("cancel").click(); return true; }
+  if (!$("live").hidden) { $("liveclose").click(); return true; }
+  if (!$("autocam").hidden) { $("aend").click(); return true; }
+  if (!$("series").hidden) { endSeries(); return true; }
+  if (!$("p-lib").hidden) { $("libback").click(); return true; }
+  if (!$("p-cards").hidden) { showTab("home"); return true; }
+  return false;
+}
+try { history.replaceState({kf: 0}, ""); history.pushState({kf: 1}, ""); } catch (e) {}
+addEventListener("popstate", () => { if (backStep()) try { history.pushState({kf: 1}, ""); } catch (e) {} });
+
 /* ---------- listan ---------- */
 let urls = [];
 function el(tag, props, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
@@ -1390,7 +1450,7 @@ function render() {
     if (card.front && card.back)
       actions.append(el("button", {type: "button", textContent: "Spara som en bild", onclick: async () => offer(fileBase(card, i) + ".jpg", await combine(card))}));
     actions.append(confirmButton("Ta bort kort", async () => { if (busy) return; cards.splice(cards.indexOf(card), 1); await remove(card.id); render(); }));
-    const li = el("li", {}, el("h2", {textContent: "Kort " + (i+1)}), sides, fields, idBox(card), actions);
+    const li = el("li", {}, el("h2", {textContent: "Kort " + (i+1)}), sides, fields, idBox(card), adBox(card), actions);
     li.dataset.id = card.id; return li;
   }));
 }
