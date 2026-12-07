@@ -1,4 +1,4 @@
-<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2347c5"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kortfoto"><style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
 <title>Kortfoto</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
@@ -56,7 +56,14 @@ input:not([type=file]):not([type=checkbox]),select{font:16px var(--body);width:1
 .libbar{display:flex;gap:8px;align-items:center}.libbar h2{flex:1;font-size:24px;min-width:0}.libbar button{flex:none}
 #libbody{display:flex;flex-direction:column;gap:8px}
 #libbody>*{flex:none}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px 8px}
+.tilewrap{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tilewrap .tile{width:100%;flex:1}
+.tilewrap.own .tile{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.stepper{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px}
+.stepper button{min-height:40px;padding:0;font-size:22px;line-height:1}
+.stepper b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
+.obar{display:flex;align-items:center;gap:10px}.obar h2{flex:1;min-width:0;font-size:22px}.obar button{flex:none;min-height:40px;padding:4px 14px}
 .tile{display:flex;flex-direction:column;gap:4px;align-items:center;padding:6px;min-height:0;font-size:12px;font-weight:500;text-align:center}
 .tile img{width:100%;aspect-ratio:63/88;object-fit:contain}
 .setrow img,.setrow .noimg{width:84px;height:40px;object-fit:contain;aspect-ratio:auto;flex:none}
@@ -106,6 +113,16 @@ details[open] summary{margin-bottom:6px}
 #aexpect img{width:100%;aspect-ratio:63/88;object-fit:contain}
 #astate{font:700 24px var(--disp);text-align:center;min-height:1.3em}
 #anocam{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:16px;text-align:center;background:var(--mat)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.seg button{min-height:42px;padding:6px 4px;font-size:14px}.seg button.on{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.setcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:8px}
+.setcard .setrow{border:0;background:none;padding:0;min-height:48px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chips button{min-height:36px;padding:4px 12px;font-size:14px;border-radius:18px}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.offtag{font-size:12px;color:var(--mute)}
+.offbadge{margin-left:auto;font:600 12px var(--body);color:var(--on);background:var(--mute);border-radius:10px;padding:2px 9px;letter-spacing:0}
+#dlbar{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:12;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel);border-top:1px solid var(--line);padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+#dlbar button{min-height:36px;padding:4px 14px}#dltext{flex:1;font-size:13px;min-width:0}
+#dlbar .dlprog{flex:1 1 100%;height:6px;border-radius:3px;background:var(--line);overflow:hidden}#dlbar .dlprog i{display:block;height:100%;width:0;background:var(--accent)}
 .num{font-variant-numeric:tabular-nums}
 a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 #sview{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
@@ -116,7 +133,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 </style>
 
 <div id="shell">
-<header class="top"><div class="brand"><span class="logo" aria-hidden="true"></span>Kortfoto</div></header>
+<header class="top"><div class="brand"><span class="logo" aria-hidden="true"></span>Kortfoto<span id="offbadge" class="offbadge" hidden>Offline</span></div></header>
 <main>
   <section class="pane stack" id="p-home">
     <div class="hero">
@@ -164,7 +181,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
   </section>
 
   <section class="pane stack" id="p-cards" hidden>
-    <h2 id="count">Mina kort</h2>
+    <div class="libbar"><button id="cardsback">‹ Hem</button><h2 id="count">Mina kort</h2></div>
     <div class="row"><button class="primary" id="cardsauto">Autofota</button><button id="cardsshoot">Fota ett kort</button></div>
     <p class="note" id="empty">Här visas dina kort med framsida och baksida. Tryck på Autofota för att börja.</p>
     <ul id="list"></ul>
@@ -179,7 +196,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
   </section>
 
   <section class="pane stack" id="p-lib" hidden>
-    <div class="libbar"><button id="libback" hidden>‹ Tillbaka</button><h2 id="libtitle">Bibliotek</h2></div>
+    <div class="libbar"><button id="libback">‹ Hem</button><h2 id="libtitle">Bibliotek</h2></div>
     <input id="libsearch" type="search" placeholder="Sök kort på namn" autocomplete="off">
     <div id="libbody"></div>
   </section>
@@ -191,13 +208,14 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
   <button data-tab="col"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg><span>Samling</span></button>
 </nav>
 </div>
+<div id="dlbar" hidden><span id="dltext"></span><button id="dlcancel">Avbryt</button><div class="dlprog"><i id="dlfill"></i></div></div>
 <p id="status" role="status"></p>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="files" accept="image/*" multiple hidden>
 <input type="file" id="colfile" accept="application/json,.json" hidden>
 
 <div id="autocam" hidden role="dialog" aria-modal="true" aria-labelledby="atitle">
-  <h2 id="atitle"></h2>
+  <div class="obar"><button id="aback">‹ Tillbaka</button><h2 id="atitle"></h2></div>
   <p id="astate" role="status"></p>
   <div id="afinder">
     <video id="avideo" autoplay playsinline muted></video>
@@ -212,7 +230,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 </div>
 
 <div id="series" hidden role="dialog" aria-modal="true" aria-labelledby="stitle">
-  <h2 id="stitle"></h2>
+  <div class="obar"><button id="sback">‹ Tillbaka</button><h2 id="stitle"></h2></div>
   <p id="stext" role="status"></p>
   <div id="sview"><img id="simg" alt=""></div>
   <div class="row"><button id="sredo">Ta om förra</button><button id="sskip">Hoppa över</button><button id="sflip">Vänd ordningen</button></div>
@@ -221,7 +239,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 </div>
 
 <div id="live" hidden role="dialog" aria-modal="true" aria-labelledby="ltitle">
-  <h2 id="ltitle">Framsida</h2>
+  <div class="obar"><button id="lback">‹ Tillbaka</button><h2 id="ltitle">Framsida</h2></div>
   <div id="finder">
     <video id="video" autoplay playsinline muted></video>
     <div id="guide"></div>
@@ -235,7 +253,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 </div>
 
 <div id="editor" hidden role="dialog" aria-modal="true" aria-labelledby="etitle">
-  <h2 id="etitle">Framsida</h2>
+  <div class="obar"><button id="eback">‹ Tillbaka</button><h2 id="etitle">Framsida</h2></div>
   <p style="font-size:14px">Dra de gula punkterna till kortets fyra hörn.</p>
   <div id="stage"><canvas id="view" tabindex="0"></canvas></div>
   <div class="row">
@@ -261,11 +279,12 @@ const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.o
 const store = mode => db.transaction("cards", mode).objectStore("cards");
 async function openDb() {
   try {
-    const r = indexedDB.open("kortfoto", 2);
+    const r = indexedDB.open("kortfoto", 3);
     r.onupgradeneeded = () => {
       const d = r.result;
       if (!d.objectStoreNames.contains("cards")) d.createObjectStore("cards", {keyPath: "id"});
       if (!d.objectStoreNames.contains("owned")) d.createObjectStore("owned", {keyPath: "key"});
+      if (!d.objectStoreNames.contains("catalog")) d.createObjectStore("catalog", {keyPath: "key"});
     };
     db = await req(r);
     cards = (await req(store("readonly").getAll())).sort((a, b) => a.id - b.id);
@@ -553,31 +572,46 @@ $("sswitch").onclick = () => { series = {phase: "back", made: [], queue: [...ser
 $("sdone").onclick = endSeries;
 
 /* ---------- autofoto ---------- */
-const AC = {phase: "front", made: [], queue: [], last: null, stream: null, ses: 0, timer: 0, busy: false, lastSig: null, prevSig: null, prevQuad: null, still: 0, changed: true, hold: 0, retake: null, deviceId: null, audio: null, small: canvas(320, 180), url: null};
-const acSig = canvas(24, 32);
-function sigOf() {
-  const g = acSig.getContext("2d", {willReadFrequently: true}); g.drawImage($("avideo"), 0, 0, 24, 32);
-  const d = g.getImageData(0, 0, 24, 32).data, o = new Uint8Array(768);
-  for (let i = 0; i < 768; i++) o[i] = (d[i*4] + d[i*4+1] + d[i*4+2]) / 3;
-  return o;
+const AC = {phase: "front", made: [], queue: [], last: null, stream: null, ses: 0, timer: 0, busy: false, lastSig: null, prevSig: null, still: 0, absent: 0, changed: true, hold: 0, retake: null, deviceId: null, audio: null, small: canvas(200, 356), url: null, lastA: null};
+/* Rutan som kortet ska ligga i: stående kort (63:88), centrerad i kamerabilden. */
+function guideOf(w, h) {
+  const ar = 63 / 88; let gh = h * .72, gw = gh * ar;
+  if (gw > w * .78) { gw = w * .78; gh = gw / ar; }
+  return {x: (w - gw) / 2, y: (h - gh) / 2, w: gw, h: gh};
 }
 const sigDiff = (a, b) => { let t = 0; for (let i = 0; i < a.length; i++) t += Math.abs(a[i] - b[i]); return t / a.length; };
-const quadShift = (a, b) => Math.max(...a.map((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1])));
-function saneQuad(q, w, h) {   // kortet ska ligga helt inom bilden och se ut som ett kort
-  const m = .02;
-  if (q.some(p => p[0] < w * m || p[0] > w * (1 - m) || p[1] < h * m || p[1] > h * (1 - m))) return false;
-  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), x = (d(q[0], q[1]) + d(q[3], q[2])) / 2, y = (d(q[0], q[3]) + d(q[1], q[2])) / 2;
-  const area = Math.abs(q.reduce((t, p, i) => { const n = q[(i + 1) % 4]; return t + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2, r = Math.min(x, y) / Math.max(x, y);
-  return r > .55 && r < .9 && area > w * h * .1 && area < w * h * .9;
+/* Tittar bara på rutan: bakgrunden tas från bandet precis utanför, kortet är det som skiljer sig inuti. */
+function acAnalyze(v) {
+  const W = 200, H = Math.round(W * v.videoHeight / v.videoWidth);
+  if (AC.small.width !== W || AC.small.height !== H) { AC.small.width = W; AC.small.height = H; }
+  const ctx = AC.small.getContext("2d", {willReadFrequently: true}); ctx.drawImage(v, 0, 0, W, H);
+  const px = ctx.getImageData(0, 0, W, H).data, g = guideOf(W, H), m = Math.max(5, g.h * .09);
+  const gx0 = Math.round(g.x), gy0 = Math.round(g.y), gx1 = Math.round(g.x + g.w), gy1 = Math.round(g.y + g.h);
+  const ex0 = Math.max(0, Math.floor(gx0 - m)), ey0 = Math.max(0, Math.floor(gy0 - m)), ex1 = Math.min(W, Math.ceil(gx1 + m)), ey1 = Math.min(H, Math.ceil(gy1 + m));
+  const ring = []; for (let y = ey0; y < ey1; y++) for (let x = ex0; x < ex1; x++) if (!(x >= gx0 && x < gx1 && y >= gy0 && y < gy1)) ring.push((y * W + x) * 4);
+  const med = k => { const a = Uint8Array.from(ring, i => px[i + k]).sort(); return a[a.length >> 1] || 0; }, bg = [med(0), med(1), med(2)];
+  const dist = i => Math.max(Math.abs(px[i] - bg[0]), Math.abs(px[i+1] - bg[1]), Math.abs(px[i+2] - bg[2]));
+  const rd = Uint8Array.from(ring, dist).sort(), p90 = rd[Math.floor(rd.length * .9)] || 0, t = Math.max(26, Math.min(90, p90 * 2 + 10));
+  const spill = rd.length ? rd.reduce((n, d) => n + (d > t), 0) / rd.length : 0;
+  const ix0 = Math.round(g.x + g.w * .06), ix1 = Math.round(g.x + g.w * .94), iy0 = Math.round(g.y + g.h * .06), iy1 = Math.round(g.y + g.h * .94);
+  let on = 0, all = 0; for (let y = iy0; y < iy1; y++) for (let x = ix0; x < ix1; x++) { all++; if (dist((y * W + x) * 4) > t) on++; }
+  const sig = new Uint8Array(352);
+  for (let j = 0; j < 22; j++) for (let i = 0; i < 16; i++) { const k = (Math.floor(g.y + (j + .5) / 22 * g.h) * W + Math.floor(g.x + (i + .5) / 16 * g.w)) * 4; sig[j * 16 + i] = (px[k] + px[k+1] + px[k+2]) / 3; }
+  return {W, H, g, fill: all ? on / all : 0, spill, sig};
 }
-function acDraw(quad, color, w) {
+function acDraw(a, color) {
   const c = $("aovl"), box = $("afinder"), r = devicePixelRatio || 1, cw = box.clientWidth, ch = box.clientHeight, v = $("avideo");
   if (c.width !== Math.round(cw * r) || c.height !== Math.round(ch * r)) { c.width = Math.round(cw * r); c.height = Math.round(ch * r); }
   const g = c.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, cw, ch);
-  if (!quad || !v.videoWidth) return;
-  const sc = Math.min(cw / v.videoWidth, ch / v.videoHeight), ox = (cw - v.videoWidth * sc) / 2, oy = (ch - v.videoHeight * sc) / 2, k = v.videoWidth / w * sc;
-  g.beginPath(); quad.forEach((p, i) => { const X = p[0] * k + ox, Y = p[1] * k + oy; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath();
-  g.lineWidth = 4; g.strokeStyle = color; g.stroke(); g.fillStyle = color + "33"; g.fill();
+  if (!a || !v.videoWidth) return;
+  const sc = Math.min(cw / v.videoWidth, ch / v.videoHeight), ox = (cw - v.videoWidth * sc) / 2, oy = (ch - v.videoHeight * sc) / 2, k = v.videoWidth / a.W * sc;
+  const x = a.g.x * k + ox, y = a.g.y * k + oy, w = a.g.w * k, h = a.g.h * k, rad = Math.min(w, h) * .05;
+  const path = () => { g.beginPath(); g.moveTo(x + rad, y); g.arcTo(x + w, y, x + w, y + h, rad); g.arcTo(x + w, y + h, x, y + h, rad); g.arcTo(x, y + h, x, y, rad); g.arcTo(x, y, x + w, y, rad); g.closePath(); };
+  g.fillStyle = "rgba(0,0,0,.45)"; g.beginPath(); g.rect(ox, oy, v.videoWidth * sc, v.videoHeight * sc); path(); g.fill("evenodd");
+  path(); g.lineWidth = 3; g.strokeStyle = color; g.setLineDash([10, 8]); g.stroke(); g.setLineDash([]);
+  const L = Math.min(w, h) * .12; g.lineWidth = 6; g.lineCap = "round"; g.beginPath();   // kraftiga hörn
+  for (const [cx, cy, dx, dy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x + w, y + h, -1, -1], [x, y + h, 1, -1]]) { g.moveTo(cx + dx * L, cy); g.lineTo(cx, cy); g.lineTo(cx, cy + dy * L); }
+  g.stroke();
 }
 function acFeedback() {
   const f = $("aflash"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on");
@@ -596,44 +630,55 @@ function acUI() {
 function tick() {
   const v = $("avideo");
   if (!ACTIVE() || AC.busy || !AC.stream || v.readyState < 2 || !v.videoWidth) return;
-  const w = 320, h = Math.round(320 * v.videoHeight / v.videoWidth);
-  if (AC.small.width !== w || AC.small.height !== h) { AC.small.width = w; AC.small.height = h; }
-  AC.small.getContext("2d", {willReadFrequently: true}).drawImage(v, 0, 0, w, h);
-  const det = detect(AC.small), ok = det.found && saneQuad(det.quad, w, h), sig = sigOf();
-  const moved = AC.prevSig ? sigDiff(sig, AC.prevSig) : 99; AC.prevSig = sig;
-  const since = AC.lastSig ? sigDiff(sig, AC.lastSig) : 99;
-  if (AC.lastSig && since > 14) AC.changed = true;
-  const steady = ok && AC.prevQuad && quadShift(AC.prevQuad, det.quad) < w * .015 && moved < 4;
-  AC.prevQuad = ok ? det.quad : null; AC.still = steady ? AC.still + 1 : 0;
-  const need = +setting("still", 5), front = AC.phase === "front", done = !front && !AC.queue.length;
-  if (done) { $("astate").textContent = "Alla baksidor är klara"; acDraw(null); return; }
-  if (performance.now() < AC.hold) { acDraw(ok ? det.quad : null, "#3ddc84", w); return; }
-  if (!ok) { $("astate").textContent = AC.changed ? "Lägg kortet i rutan" : "Byt kort"; acDraw(null); return; }
-  if (!AC.changed) { $("astate").textContent = "Byt kort"; acDraw(det.quad, "#8a96a8", w); return; }
-  $("astate").textContent = AC.still >= need ? "Tar bilden …" : "Håll still …"; acDraw(det.quad, AC.still >= need - 1 ? "#3ddc84" : "#f2c230", w);
-  if (AC.still >= need && since > 10) acCapture();
+  const a = acAnalyze(v); AC.lastA = a;
+  const front = AC.phase === "front", done = !front && !AC.queue.length, need = +setting("still", 5);
+  const moved = AC.prevSig ? sigDiff(a.sig, AC.prevSig) : 99; AC.prevSig = a.sig;
+  const present = a.fill > .8 && a.spill < .3;
+  AC.absent = present ? 0 : AC.absent + 1;
+  if (AC.lastSig && (AC.absent >= 2 || sigDiff(a.sig, AC.lastSig) > 14)) AC.changed = true;   // kortet bortplockat eller bytt
+  AC.still = present && moved < 3.5 ? AC.still + 1 : 0;
+  if (done) { $("astate").textContent = "Alla baksidor är klara"; acDraw(a, "#8a96a8"); return; }
+  if (performance.now() < AC.hold) { acDraw(a, "#3ddc84"); return; }
+  let msg, color = "#ffffff";
+  if (!present) {
+    if (a.fill <= .3) msg = AC.changed ? "Lägg kortet i rutan" : "Byt kort";
+    else { color = "#f2c230"; msg = a.spill > .3 ? "Kortet är för stort för rutan. Flytta kameran längre bort" : "Flytta kortet så det fyller rutan"; }
+  } else if (!AC.changed) { msg = "Byt kort"; color = "#8a96a8"; }
+  else { msg = AC.still >= need ? "Tar bilden …" : "Håll still …"; color = AC.still >= need - 1 ? "#3ddc84" : "#f2c230"; }
+  $("astate").textContent = msg; acDraw(a, color);
+  if (present && AC.changed && AC.still >= need) acCapture();
 }
 async function acCapture() {
   if (AC.busy) return;
-  const v = $("avideo"); if (!AC.stream || !v.videoWidth) return;
+  const v = $("avideo"), a = AC.lastA; if (!AC.stream || !v.videoWidth || !a) return;
   const tgt = AC.retake || (AC.phase === "front" ? {card: newCard(), side: "front", fresh: true} : AC.queue[0] ? {card: AC.queue[0], side: "back"} : null);
   if (!tgt) return;
   AC.busy = true; acFeedback();
   const sc = Math.min(1, 2400 / Math.max(v.videoWidth, v.videoHeight)), photo = canvas(Math.round(v.videoWidth * sc), Math.round(v.videoHeight * sc));
   photo.getContext("2d").drawImage(v, 0, 0, photo.width, photo.height);
-  const sig = sigOf(); let missed = false;
-  $("astate").textContent = "Beskär …"; acDraw(null);
+  const sig = a.sig; let missed = false;
+  $("astate").textContent = "Beskär …"; acDraw(a, "#3ddc84");
   try {
     await new Promise(r => setTimeout(r, 30));
-    const r = detect(photo); missed = !r.found;
-    tgt.card[tgt.side] = await makeSide(photo, r.quad);
+    // Hitta kortets exakta kanter i området runt rutan, annars används rutan som den är.
+    const k = photo.width / a.W, G = {x: a.g.x * k, y: a.g.y * k, w: a.g.w * k, h: a.g.h * k}, m = G.h * .12;
+    const cx0 = Math.max(0, G.x - m), cy0 = Math.max(0, G.y - m), cx1 = Math.min(photo.width, G.x + G.w + m), cy1 = Math.min(photo.height, G.y + G.h + m);
+    const crop = canvas(Math.round(cx1 - cx0), Math.round(cy1 - cy0)); crop.getContext("2d").drawImage(photo, cx0, cy0, crop.width, crop.height, 0, 0, crop.width, crop.height);
+    const det = detect(crop); let quad = det.found ? det.quad.map(p => [p[0] + cx0, p[1] + cy0]) : null;
+    if (quad) {
+      const area = Math.abs(quad.reduce((t, p, i) => { const n = quad[(i + 1) % 4]; return t + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2, ratio = area / (G.w * G.h);
+      const mx = quad.reduce((t, p) => t + p[0], 0) / 4, my = quad.reduce((t, p) => t + p[1], 0) / 4;
+      if (ratio < .6 || ratio > 1.35 || Math.hypot(mx - (G.x + G.w / 2), my - (G.y + G.h / 2)) > G.h * .15) quad = null;
+    }
+    if (!quad) { missed = true; quad = [[G.x, G.y], [G.x + G.w, G.y], [G.x + G.w, G.y + G.h], [G.x, G.y + G.h]]; }
+    tgt.card[tgt.side] = await makeSide(photo, quad);
     if (tgt.fresh) { cards.push(tgt.card); AC.made.push(tgt.card); }
     if (!AC.retake && tgt.side === "back") AC.queue.shift();
     if (tgt.side === "front") afterFront(tgt.card);
     AC.last = {card: tgt.card, side: tgt.side}; AC.retake = null;
     await save(tgt.card); render();
     AC.lastSig = sig; AC.changed = false; AC.still = 0; AC.hold = performance.now() + 700;
-    $("astate").textContent = missed ? "Tagen. Hörnen hittades inte, justera dem i Foton." : "Tagen. Byt kort.";
+    $("astate").textContent = missed ? "Tagen. Kanterna hittades inte exakt, justera dem i Foton." : "Tagen. Byt kort.";
   } catch (e) { $("astate").textContent = "Bilden kunde inte sparas. Försök igen."; }
   AC.busy = false; acUI();
 }
@@ -662,7 +707,7 @@ function closeAuto() { AC.ses++; acStopStream(); $("autocam").hidden = true; doc
 async function openAuto(phase, list) {
   if (busy || AC.busy) return;
   if (!navigator.mediaDevices?.getUserMedia) return say("Kameran går inte att använda här. Öppna sidan i Safari eller Chrome på en https-adress.", true);
-  Object.assign(AC, {phase, made: [], queue: list || [], last: null, lastSig: null, prevSig: null, prevQuad: null, still: 0, changed: true, hold: 0, retake: null});
+  Object.assign(AC, {phase, made: [], queue: list || [], last: null, lastSig: null, prevSig: null, lastA: null, still: 0, absent: 0, changed: true, hold: 0, retake: null});
   try { AC.audio = AC.audio || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   $("autocam").hidden = false; document.body.style.overflow = "hidden"; $("anocam").hidden = true; acUI();
   await acStart();
@@ -728,7 +773,7 @@ $("files").onchange = async ev => {
 };
 
 /* ---------- igenkänning och pris ---------- */
-const API = "https://api.tcgdex.net/v2/";
+const API = (location.hostname === "localhost" && new URLSearchParams(location.search).get("api")) || "https://api.tcgdex.net/v2/";
 const settings = (() => { try { return JSON.parse(localStorage.getItem("kortfoto-inst") || "{}"); } catch (e) { return {}; } })();
 const setting = (k, d) => settings[k] ?? d;
 const keepSettings = () => { try { localStorage.setItem("kortfoto-inst", JSON.stringify(settings)); } catch (e) {} };
@@ -746,11 +791,12 @@ async function getJson(url, ms = 12000) {
     return await r.json();
   } finally { clearTimeout(t); }
 }
-let rate = null;   // kronor per euro, 0 = okänt
+let rate = null;   // kronor per euro, null = okänt
 async function sek() {
-  if (rate !== null) return rate;
-  try { rate = (await getJson("https://api.frankfurter.dev/v1/latest?base=EUR&symbols=SEK", 8000))?.rates?.SEK || 0; } catch (e) { rate = 0; }
-  return rate;
+  if (rate) return rate;
+  try { const r = (await getJson("https://api.frankfurter.dev/v1/latest?base=EUR&symbols=SEK", 8000))?.rates?.SEK; if (r) { rate = r; try { localStorage.setItem("kortfoto-kurs", String(r)); } catch (e) {} return rate; } } catch (e) {}
+  try { rate = +localStorage.getItem("kortfoto-kurs") || null; } catch (e) {}   // senast kända kurs när nätet saknas
+  return rate || 0;
 }
 const eur = n => n.toLocaleString("sv-SE", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " €";
 const kr = n => rate ? ` (ca ${Math.round(n * rate).toLocaleString("sv-SE")} kr)` : "";
@@ -813,12 +859,12 @@ async function run(card, job) {
   setId(card, "working", "Söker …");
   try { await job(); }
   catch (e) {
-    setId(card, "error", e.code === "ocr" ? "Textavläsningen kunde inte laddas. Kontrollera internetanslutningen och försök igen." : "Prisdatabasen svarar inte just nu. Försök igen om en stund.");
+    setId(card, "error", e.code === "ocr" ? "Textavläsningen kunde inte laddas. Kontrollera internetanslutningen och försök igen." : (navigator.onLine === false ? "Du är offline. Spara set offline i Biblioteket för att kunna söka utan nät." : "Prisdatabasen svarar inte just nu. Försök igen om en stund."));
     return;
   }
   card.idState = "done"; await save(card); refreshId(card);
 }
-async function lookup(card, term, num, total) {
+async function lookupNet(card, term, num, total) {
   const lang = setting("lang", "en");
   if (!term) { card.cands = []; card.idMsg = "Namnet gick inte att läsa. Skriv namn och nummer i fältet ovan, till exempel Pikachu 25/102, och tryck Sök."; return; }
   const q = async n => { const j = await getJson(`${API}${lang}/cards?name=${encodeURIComponent(term)}` + (n ? `&localId=${encodeURIComponent(n)}` : "")); return Array.isArray(j) ? j : []; };
@@ -832,11 +878,22 @@ async function lookup(card, term, num, total) {
   });
   const exact = total ? found.filter(c => c.official === total) : [];
   const shown = exact.length ? exact : found;
-  await sek();
+  await sek(); settle(card, shown, num);
+}
+function settle(card, shown, num) {
   card.match = null; card.cands = shown;
   if (!shown.length) card.idMsg = "Hittade inget kort med det namnet och numret. Kontrollera stavningen, eller välj ett annat språk på korten.";
   else if (num && shown.length === 1) choose(card, shown[0]);
   else card.idMsg = num ? "" : "Numret gick inte att läsa. Välj kortet, eller skriv namn och nummer i fältet ovan och tryck Sök.";
+}
+async function lookup(card, term, num, total) {
+  try { return await lookupNet(card, term, num, total); }
+  catch (e) {   // inget nät: sök bland sparade set
+    const local = term ? await catalogSearch(setting("lang", "en"), term, num, total).catch(() => []) : [];
+    if (!local.length) throw e;
+    settle(card, local, num);
+    if (!card.match) card.idMsg = (card.idMsg || "Vilket kort är det? Välj det som stämmer.") + " Du är offline, så sökningen gäller bara sparade set.";
+  }
 }
 function toCand(d, lang) {
   const m = d.pricing?.cardmarket;
@@ -918,7 +975,9 @@ function idBox(card) {
 
 /* ---------- flikar ---------- */
 const PANES = {home: "p-home", cards: "p-cards", lib: "p-lib"};
+let lastTab = "home";
 function showTab(name) {
+  if (name !== "lib" && name !== "col") lastTab = name;
   const pane = name === "col" ? "lib" : name;
   for (const [k, id] of Object.entries(PANES)) $(id).hidden = k !== pane;
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === name ? "page" : "false"));
@@ -1020,18 +1079,26 @@ function openLib(view) { libHist = []; libView = view || {t: "series"}; $("libse
 function closeLib() { showTab("cards"); }
 function goLib(v) { libHist.push(libView); libView = v; $("libsearch").value = ""; drawLib(); }
 $("libopen").onclick = () => openLib(); $("colopen").onclick = () => openLib({t: "owned"});
-$("libback").onclick = () => { libView = libHist.pop(); $("libsearch").value = ""; drawLib(); };
+$("libback").onclick = () => { if (libHist.length) { libView = libHist.pop(); $("libsearch").value = ""; drawLib(); } else showTab(lastTab); };
 $("libsearch").oninput = () => { clearTimeout(libTimer); libTimer = setTimeout(drawLib, 350); };
-function cardTile(c, ref, mark) {
+function cardTile(c, ref, ctx) {
   ref = ref || {tcg: c.image || ""};
-  const tag = el("span", {className: "badge"});
-  const b = el("button", {type: "button", className: "tile"}, pic(cardUrls(ref, "low"), c.localId), el("span", {textContent: `${c.localId} ${c.name}`}), tag);
-  const show = () => { const o = owned.get(c.id); tag.hidden = !o; tag.textContent = o ? "✓" + (o.qty > 1 ? " ×" + o.qty : "") : ""; };
+  const open = el("button", {type: "button", className: "tile"}, pic(cardUrls(ref, "low"), c.localId), el("span", {textContent: `${c.localId} ${c.name}`}));
+  open.onclick = () => goLib({t: "card", id: c.id, ref});
+  const num = el("b", {className: "num"}), minus = el("button", {type: "button", textContent: "−", title: "Ta bort ett"}), plus = el("button", {type: "button", textContent: "+", title: "Lägg till ett"});
+  const wrap = el("div", {className: "tilewrap"}, open, el("div", {className: "stepper"}, minus, num, plus));
+  const show = () => { const q = owned.get(c.id)?.qty || 0; num.textContent = q; minus.disabled = q === 0; plus.disabled = false; wrap.classList.toggle("own", q > 0); };
   show();
-  b.onclick = mark
-    ? async () => { await setQty({id: c.id, lang: setting("lang", "en"), name: c.name, localId: c.localId, official: mark.official, set: mark.set, setId: mark.setId, image: c.image || ""}, owned.has(c.id) ? 0 : 1); show(); libCount(); }
-    : () => goLib({t: "card", id: c.id, ref});
-  return b;
+  const lang = setting("lang", "en");
+  const build = async () => ctx ? {id: c.id, lang, name: c.name, localId: c.localId, official: ctx.official, set: ctx.set, setId: ctx.setId, image: c.image || ""}
+    : c.setId !== undefined ? {...c} : toCand(await cardDetail(c.id, lang), lang);
+  const step = n => async () => {
+    plus.disabled = minus.disabled = true;
+    try { const q = owned.get(c.id)?.qty || 0; await setQty(await build(), q + n); } catch (e) { say("Kunde inte ändra samlingen. Kontrollera nätet och försök igen.", true); }
+    show(); libCount();
+  };
+  minus.onclick = step(-1); plus.onclick = step(1);
+  return wrap;
 }
 function setLogo(x, e, pt) {
   const u = o => o ? [o.logo && o.logo + ".webp", o.symbol && o.symbol + ".webp"] : [];
@@ -1039,13 +1106,13 @@ function setLogo(x, e, pt) {
 }
 async function drawLib() {
   const v = libView, body = $("libbody"), lang = setting("lang", "en"), q = $("libsearch").value.trim(), ql = q.toLowerCase();
-  $("libback").hidden = !libHist.length;
+  $("libback").textContent = libHist.length ? "‹ Tillbaka" : "‹ Hem";
   $("libsearch").hidden = v.t === "card";
   body.replaceChildren(el("p", {className: "mute", textContent: "Hämtar …"}));
   try {
     if (v.t === "card") {
       $("libtitle").textContent = "Kort";
-      const d = await cached(`${API}${lang}/cards/${encodeURIComponent(v.id)}`); await sek();
+      const d = await cardDetail(v.id, lang); await sek();
       if (v !== libView) return;
       if (!d) throw new Error("saknas");
       const ref = v.ref || {tcg: ""}; let nameEn = d.set?.name || "";
@@ -1082,20 +1149,21 @@ async function drawLib() {
       }});
       const bak = el("button", {type: "button", textContent: "Säkerhetskopia (JSON)", onclick: () => offer(`kortfoto-samling_${date}.json`, new Blob([JSON.stringify(everything)], {type: "application/json"}))});
       const imp = el("button", {type: "button", textContent: "Läs in säkerhetskopia", onclick: () => $("colfile").click()});
+      const imgs = el("button", {type: "button", textContent: "Spara bilderna offline", onclick: () => saveOwnedImages(everything)});
       const groups = new Map(); sorted.forEach(o => { const k = o.set || "Okänt set"; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); });
       const msg = libMsg; libMsg = "";
       body.replaceChildren(
         ...(msg ? [el("p", {className: "note", textContent: msg})] : []),
         el("p", {className: "num", textContent: total ? `${total} kort (${everything.length} olika). Värde ca ${eur(value)}${kr(value)}.` : "Samlingen är tom. Öppna ett kort i biblioteket och lägg till det, eller tryck på Markera kort jag äger i ett set."}),
         ...(nop && total ? [el("p", {className: "mute", textContent: `${nop} kort saknar pris. Tryck på Uppdatera priser. Värdet är Cardmarkets trendpris vid senaste uppdatering.`})] : []),
-        ...(total ? [el("div", {className: "row"}, upd, csv)] : []), el("div", {className: "row"}, ...(total ? [bak] : []), imp),
+        ...(total ? [el("div", {className: "row"}, upd, csv)] : []), el("div", {className: "row"}, ...(total ? [bak, imgs] : []), imp),
         el("p", {className: "mute", textContent: "Samlingen sparas bara i den här webbläsaren. Ta en säkerhetskopia ibland."}),
         ...[...groups].flatMap(([name, items]) => [el("h2", {className: "grp", textContent: `${name} · ${items.reduce((a, o) => a + o.qty, 0)} kort`}), el("div", {className: "grid"}, ...items.map(o => cardTile(o)))]));
       return;
     }
     if (q && v.t !== "cards") {   // global namnsökning
       $("libtitle").textContent = "Sökresultat";
-      const list = await getJson(`${API}${lang}/cards?name=${encodeURIComponent(q)}`);
+      const list = await searchCards(q, lang);
       if (v !== libView || q !== $("libsearch").value.trim()) return;
       const found = Array.isArray(list) ? list : [];
       body.replaceChildren(el("p", {className: "mute", textContent: found.length ? `${found.length} kort${found.length > 60 ? ", de första 60 visas" : ""}` : "Inga kort hittades."}), el("div", {className: "grid"}, ...found.slice(0, 60).map(c => cardTile(c))));
@@ -1108,7 +1176,7 @@ async function drawLib() {
       const rank = x => { const i = SERIES_ORDER.indexOf(x.id); return i < 0 ? 99 : i; };
       const rows = (Array.isArray(list) ? list : []).slice().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
       if (!rows.length) throw new Error("tom");
-      body.replaceChildren(el("p", {className: "mute", textContent: "Välj en serie. Skriv ett kortnamn i sökrutan för att söka bland alla set."}),
+      body.replaceChildren(el("p", {className: "mute", textContent: "Välj en serie. Skriv ett kortnamn i sökrutan för att söka bland alla set."}), offBox("all"),
         ...rows.map(r => { const b = el("button", {type: "button", className: "cand setrow"}, setLogo(r), el("span", {}, el("b", {textContent: r.name}))); b.onclick = () => goLib({t: "sets", id: r.id, name: r.name}); return b; }));
     } else if (v.t === "sets") {
       $("libtitle").textContent = v.name;
@@ -1120,11 +1188,16 @@ async function drawLib() {
       const lacking = sets.filter(x => !(x.logo || x.symbol || enOf.get(x.id)?.logo || enOf.get(x.id)?.symbol));
       const pts = lacking.length ? await Promise.race([ptSets(), delay(3500)]) : null;
       if (v !== libView) return;
-      body.replaceChildren(el("p", {className: "mute", textContent: "Nyaste set först."}), ...sets.map(r => {
+      const saved = offGet()[lang] || {};
+      body.replaceChildren(el("p", {className: "mute", textContent: "Nyaste set först. Tryck på Jag har eller Saknas för att se de korten."}), offBox("series", {sets, name: v.name}), ...sets.map(r => {
         const n = r.cardCount?.official || r.cardCount?.total || 0, e = enOf.get(r.id), k = [...owned.values()].filter(o => o.setId === r.id).length;
         const pt = pts && !(r.logo || r.symbol || e?.logo || e?.symbol) ? pts.find(x => norm(x.name) === norm(e?.name || r.name)) : null;
-        const b = el("button", {type: "button", className: "cand setrow"}, setLogo(r, e, pt), el("span", {}, el("b", {textContent: r.name}), el("small", {textContent: (n ? n + " kort" : "") + (k ? ` · ${k} ägda` : "")})));
-        b.onclick = () => goLib({t: "cards", id: r.id, name: r.name}); return b; }));
+        const main = el("button", {type: "button", className: "cand setrow"}, setLogo(r, e, pt), el("span", {}, el("b", {textContent: r.name}), el("small", {textContent: (n ? n + " kort" : "") + (k ? ` · ${k} ägda` : "")})));
+        main.onclick = () => goLib({t: "cards", id: r.id, name: r.name});
+        const chip = (t, f) => el("button", {type: "button", textContent: t, onclick: () => goLib({t: "cards", id: r.id, name: r.name, filter: f})});
+        const chips = el("div", {className: "chips"}, ...(n ? [chip(`Jag har ${k}`, "have"), chip(`Saknas ${Math.max(0, n - k)}`, "missing")] : []), ...(saved[r.id] ? [el("span", {className: "offtag", textContent: "✓ sparad offline"})] : []));
+        const bar = n ? el("div", {className: "bar"}, el("i", {style: `width:${Math.min(100, Math.round(k / n * 100))}%`})) : null;
+        return el("div", {className: "setcard"}, main, ...(bar ? [bar] : []), chips); }));
     } else if (v.t === "cards") {
       $("libtitle").textContent = v.name;
       const d = await cached(`${API}${lang}/sets/${encodeURIComponent(v.id)}`);
@@ -1135,14 +1208,17 @@ async function drawLib() {
       let pid = null;
       if (all.some(c => !c.image && !enImg.get(c.id))) pid = (await ptFind(en?.name || d?.name))?.id || null;
       if (v !== libView) return;
-      const mark = v.mark ? {set: d?.name || v.name, setId: v.id, official: d?.cardCount?.official || 0} : null;
-      const shown = ql ? all.filter(c => c.name.toLowerCase().includes(ql) || String(c.localId).toLowerCase() === ql) : all;
+      const ctx = {set: d?.name || v.name, setId: v.id, official: d?.cardCount?.official || 0};
+      const f = v.filter || "all", have = all.filter(c => owned.has(c.id)).length;
+      const base = f === "have" ? all.filter(c => owned.has(c.id)) : f === "missing" ? all.filter(c => !owned.has(c.id)) : all;
+      const shown = ql ? base.filter(c => c.name.toLowerCase().includes(ql) || String(c.localId).toLowerCase() === ql) : base;
       const line = el("p", {className: "mute"});
-      libCount = () => { line.textContent = `${shown.length} av ${all.length} kort · ${all.filter(c => owned.has(c.id)).length} ägda`; }; libCount();
-      body.replaceChildren(
-        el("button", {type: "button", className: v.mark ? "primary" : "", textContent: v.mark ? "Klar med markering" : "Markera kort jag äger", onclick: () => { v.mark = !v.mark; drawLib(); }}),
-        ...(v.mark ? [el("p", {className: "mute", textContent: "Tryck på varje kort du äger. Tryck igen för att ta bort det. Priser hämtas när du trycker på Uppdatera priser i Min samling."})] : []), line,
-        el("div", {className: "grid"}, ...shown.map(c => cardTile(c, {tcg: c.image || "", en: enImg.get(c.id) || "", pt: pid ? {pid, num: ptNum(c.localId)} : null}, mark))));
+      libCount = () => { const h = all.filter(c => owned.has(c.id)).length; line.textContent = `${shown.length} kort visas · ${h} ägda · ${all.length - h} saknas`; }; libCount();
+      const seg = el("div", {className: "seg"}, ...[["all", `Alla ${all.length}`], ["have", `Jag har ${have}`], ["missing", `Saknas ${all.length - have}`]].map(([k, t]) => el("button", {type: "button", className: f === k ? "on" : "", textContent: t, onclick: () => { v.filter = k; drawLib(); }})));
+      body.replaceChildren(seg,
+        el("p", {className: "mute", textContent: "Tryck + under ett kort för att lägga det i samlingen, − för att ta bort det. Tryck på själva kortet för pris och mer information."}), line,
+        el("div", {className: "grid"}, ...shown.map(c => cardTile(c, {tcg: c.image || "", en: enImg.get(c.id) || "", pt: pid ? {pid, num: ptNum(c.localId)} : null}, ctx))),
+        offBox("set", {id: v.id, name: v.name, n: d?.cardCount?.total || all.length}));
     }
   } catch (e) {
     if (v !== libView) return;
@@ -1150,6 +1226,114 @@ async function drawLib() {
   }
 }
 const SERIES_ORDER = ["me", "sv", "swsh", "sm", "xy", "bw", "col", "hgss", "pl", "dp", "ex", "ecard", "neo", "gym", "base"];
+
+/* ---------- offline ---------- */
+const OFF = "kortfoto-offline", LANGN = {en: "engelska", de: "tyska", fr: "franska", es: "spanska", it: "italienska", pt: "portugisiska"};
+const offGet = () => { try { return JSON.parse(localStorage.getItem(OFF) || "{}"); } catch (e) { return {}; } };
+const offSet = o => { try { localStorage.setItem(OFF, JSON.stringify(o)); } catch (e) {} };
+const mbOf = n => Math.max(1, Math.round(n * 0.016));
+const catAll = async () => db ? req(db.transaction("catalog").objectStore("catalog").getAll()) : [];
+async function catPut(list) {
+  if (!db || !list.length) return;
+  await new Promise((ok, no) => { const tx = db.transaction("catalog", "readwrite"), st = tx.objectStore("catalog"); list.forEach(c => st.put({...c, key: c.lang + ":" + c.id})); tx.oncomplete = ok; tx.onerror = () => no(tx.error); });
+}
+async function catalogSearch(lang, term, num, total) {
+  const t = term.toLowerCase(); let list = (await catAll()).filter(c => c.lang === lang && c.name.toLowerCase().includes(t));
+  if (num) list = list.filter(c => parseInt(c.localId, 10) === num);
+  const exact = total ? list.filter(c => c.official === total) : [];
+  return (exact.length ? exact : list).slice(0, 12);
+}
+async function searchCards(q, lang) {
+  try { return await getJson(`${API}${lang}/cards?name=${encodeURIComponent(q)}`); }
+  catch (e) { const t = q.toLowerCase(), list = (await catAll()).filter(c => c.lang === lang && c.name.toLowerCase().includes(t)); if (!list.length) throw e; return list.map(c => ({id: c.id, localId: c.localId, name: c.name, image: c.image})); }
+}
+async function cardDetail(id, lang) {
+  try { return await cached(`${API}${lang}/cards/${encodeURIComponent(id)}`); }
+  catch (e) {
+    const c = (await catAll()).find(x => x.id === id && x.lang === lang); if (!c) throw e;
+    return {id: c.id, name: c.name, localId: c.localId, image: c.image, rarity: c.rarity, set: {id: c.setId, name: c.set, cardCount: {official: c.official}},
+      pricing: c.cm ? {cardmarket: {trend: c.cm.trend, avg: c.cm.avg, low: c.cm.low, avg7: c.cm.avg7, "trend-holo": c.cm.trendHolo, updated: c.cm.updated}} : undefined};
+  }
+}
+const DL = {on: false, cancel: false, done: 0, total: 0, label: "", fail: 0, noimg: 0};
+function dlShow() { $("dlbar").hidden = !DL.on; $("dltext").textContent = `${DL.label} · ${DL.done} av ${Math.max(DL.total, DL.done)}`; $("dlfill").style.width = Math.round(DL.done / Math.max(DL.total, DL.done, 1) * 100) + "%"; }
+$("dlcancel").onclick = () => { DL.cancel = true; };
+async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({length: n}, async () => { while (i < items.length && !DL.cancel) { const x = items[i++]; try { await fn(x); } catch (e) { DL.fail++; } } })); }
+const keep = url => fetch(url, {mode: "cors"}).then(r => { if (!r.ok) DL.noimg++; }).catch(() => { DL.noimg++; });
+async function runDownload(label, total, work) {
+  if (DL.on) return say("En nedladdning pågår redan.", true);
+  if (!navigator.serviceWorker?.controller) return say("Appen är inte klar för offline ännu. Ladda om sidan en gång och försök igen.", true);
+  try { await navigator.storage?.persist?.(); } catch (e) {}
+  Object.assign(DL, {on: true, cancel: false, done: 0, total, label, fail: 0, noimg: 0}); dlShow();
+  try { await work(); } catch (e) { DL.fail++; }
+  const {cancel, fail, noimg} = DL; DL.on = false; dlShow();
+  say(cancel ? "Nedladdningen avbröts. Det som hunnit sparas finns kvar." : fail ? `Klart, men ${fail} fel uppstod. Försök igen för att komplettera.` : noimg ? `Sparat. ${noimg} bilder kunde inte sparas offline, men kortlistor och priser finns.` : "Sparat offline.", (!!fail || !!noimg) && !cancel);
+  if (libView) drawLib();
+}
+async function saveSet(id, lang) {
+  const d = await getJson(`${API}${lang}/sets/${encodeURIComponent(id)}`); if (!d?.cards) throw new Error("set");
+  if (d.logo) keep(d.logo + ".webp"); if (d.symbol) keep(d.symbol + ".webp");
+  const entries = [];
+  await pool(d.cards, 6, async c => {
+    try {
+      const full = await getJson(`${API}${lang}/cards/${encodeURIComponent(c.id)}`);
+      if (full) entries.push(toCand(full, lang));
+      if (c.image) await keep(c.image + "/low.webp");
+    } finally { DL.done++; dlShow(); }
+  });
+  await catPut(entries);
+  if (!DL.cancel) { const st = offGet(); (st[lang] = st[lang] || {})[id] = {date: new Date().toISOString().slice(0, 10), n: d.cards.length}; offSet(st); }
+}
+const saveOneSet = (ctx) => runDownload(ctx.name, ctx.n, () => saveSet(ctx.id, setting("lang", "en")));
+function saveSeriesSets(sets, lang, name) {
+  return runDownload(name, sets.reduce((a, x) => a + (x.cardCount?.total || x.cardCount?.official || 0), 0), async () => {
+    for (const x of sets) { if (DL.cancel) break; DL.label = `${name}: ${x.name}`; try { await saveSet(x.id, lang); } catch (e) { DL.fail++; } }
+  });
+}
+function saveAllSets(lang) {
+  return runDownload("Alla set", 0, async () => {
+    const series = (await getJson(`${API}${lang}/series`)) || [], jobs = [];
+    for (const s of series) { if (s.id === "tcgp") continue; const d = await getJson(`${API}${lang}/series/${encodeURIComponent(s.id)}`); for (const x of d?.sets || []) jobs.push(x); }
+    DL.total = jobs.reduce((a, x) => a + (x.cardCount?.total || x.cardCount?.official || 0), 0); dlShow();
+    for (const x of jobs) { if (DL.cancel) break; DL.label = `Alla set: ${x.name}`; try { await saveSet(x.id, lang); } catch (e) { DL.fail++; } }
+  });
+}
+function saveOwnedImages(list) {
+  const urls = list.flatMap(o => o.image ? [o.image + "/low.webp", o.image + "/high.webp"] : []);
+  return runDownload("Samlingens bilder", urls.length, async () => { await pool(urls, 6, async u => { try { await keep(u); } finally { DL.done++; dlShow(); } }); });
+}
+async function clearOffline() {
+  try { await caches.delete("kf-img"); await caches.delete("kf-data"); if (db) await req(db.transaction("catalog", "readwrite").objectStore("catalog").clear()); } catch (e) {}
+  offSet({}); memo.clear(); say("Offline-lagringen är rensad."); drawLib();
+}
+function armButton(label, armedLabel, action) {
+  let t = 0; const b = el("button", {type: "button", textContent: label});
+  b.onclick = () => { if (t) { clearTimeout(t); t = 0; b.textContent = label; action(); return; } b.textContent = armedLabel; t = setTimeout(() => { t = 0; b.textContent = label; }, 5000); };
+  return b;
+}
+function offBox(kind, ctx) {
+  const lang = setting("lang", "en"), box = el("div", {className: "idbox"}), info = el("p", {className: "mute"}), saved = offGet()[lang] || {};
+  box.append(info);
+  if (kind === "all") {
+    const ready = !!navigator.serviceWorker?.controller;
+    info.textContent = `Offline: ${ready ? "appen kan användas utan nät" : "ladda om sidan en gång så kan appen användas utan nät"}. Sparade set (${LANGN[lang]}): ${Object.keys(saved).length}.`;
+    navigator.storage?.estimate?.().then(e => { if (e?.usage) info.textContent += ` Lagring: ${Math.round(e.usage / 1048576)} MB.`; }).catch(() => {});
+    box.append(armButton("Spara alla set offline", "Flera hundra MB. Använd Wi-Fi. Tryck igen för att starta", () => saveAllSets(lang)), armButton("Rensa offline-lagring", "Tryck igen för att rensa", clearOffline));
+  } else if (kind === "series") {
+    const n = ctx.sets.reduce((a, x) => a + (x.cardCount?.total || x.cardCount?.official || 0), 0);
+    info.textContent = `${ctx.sets.filter(x => saved[x.id]).length} av ${ctx.sets.length} set sparade offline.`;
+    box.append(armButton(`Spara hela serien offline (ca ${mbOf(n)} MB)`, "Tryck igen för att starta", () => saveSeriesSets(ctx.sets, lang, ctx.name)));
+  } else {
+    const st = saved[ctx.id];
+    info.textContent = st ? `Sparad offline ${st.date} (${st.n} kort).` : "Inte sparad offline.";
+    box.append(el("button", {type: "button", textContent: st ? "Uppdatera offline-kopian" : `Spara set offline (ca ${mbOf(ctx.n)} MB)`, onclick: () => saveOneSet(ctx)}));
+  }
+  return box;
+}
+$("aback").onclick = () => $("aend").click(); $("sback").onclick = () => endSeries(); $("lback").onclick = () => $("liveclose").click(); $("eback").onclick = () => $("cancel").click(); $("cardsback").onclick = () => showTab("home");
+const syncOnline = () => { $("offbadge").hidden = navigator.onLine; };
+addEventListener("online", syncOnline); addEventListener("offline", syncOnline); syncOnline();
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 /* ---------- listan ---------- */
 let urls = [];
