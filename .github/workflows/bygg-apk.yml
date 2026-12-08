@@ -27,17 +27,22 @@ jobs:
           cd app
           npm init -y
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          cp ../index.html ../sw.js ../manifest.webmanifest ../icon-192.png ../icon-512.png www/
+          for f in index.html sw.js manifest.webmanifest icon-192.png icon-512.png; do
+            if [ -f "../$f" ]; then cp "../$f" www/; else echo "Hittar inte $f, hoppar över"; fi
+          done
+          test -f www/index.html
           npx cap init Kortfoto se.kortfoto.app --web-dir=www
           npx cap add android
           # Tillstånd för kameran
           sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application#' android/app/src/main/AndroidManifest.xml
           # Appens egen ikon i stället för standardikonen
-          rm -rf android/app/src/main/res/mipmap-anydpi-v26
-          for d in android/app/src/main/res/mipmap-*; do
-            cp ../icon-192.png "$d/ic_launcher.png"
-            cp ../icon-192.png "$d/ic_launcher_round.png"
-          done
+          if [ -f ../icon-192.png ]; then
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            for d in android/app/src/main/res/mipmap-*; do
+              cp ../icon-192.png "$d/ic_launcher.png"
+              cp ../icon-192.png "$d/ic_launcher_round.png"
+            done
+          fi
 
       - name: Bygg APK
         working-directory: app/android
